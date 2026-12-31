@@ -89,7 +89,7 @@ The public homepage https://maisuapp.com returned HTTP 200. The following public
 - /api/service-requests
 - /api/bot/message
 
-The source contains Laravel API routes, but vercel.json excludes /api/* from its catch-all rewrite. The routing arrangement must be corrected and verified with deployment-level tests before the backend can be considered live.
+The source contains Laravel API routes, and the initial vercel.json excluded /api/* from its catch-all rewrite. An isolated preview branch added explicit rewrites for the public MVP endpoints to /api/index.php, but those endpoints still returned HTTP 404 after deployment. Build logs showed a static-only output and no PHP function build step. Therefore, the root cause is not confirmed and a rewrite-only change is insufficient. The Vercel project root/output settings and PHP function inclusion must be diagnosed before the backend can be considered live.
 
 ### 6.2 The browser is deliberately falling back to local-only preview behavior
 
@@ -111,9 +111,11 @@ At the time of inspection:
 
 - The latest deployment on the feature branch was READY, but was a preview deployment, not the production target.
 - The production deployment record was associated with an earlier commit.
+- An isolated preview deployment of the API-rewrite experiment also reached READY, but the API paths remained 404. Its build logs showed static output only and no PHP function build step. The experiment was closed without merging.
+- The public homepage's title/content aligns with public/webapp/index.html, while the Laravel Blade homepage has a different title and separate UI. Confirm which artifact Vercel is actually serving and which output directory is configured.
 - maisuapp.com was attached to the Vercel project and marked verified.
 - www.maisuapp.com was not listed among the project's attached domains.
-- The Vercel project environment-variable listing returned no variables. The code expects configuration such as APP_KEY, database settings, GEMINI_API_KEY, and optionally GOOGLE_TRANSLATE_KEY.
+- The Vercel project environment-variable listing returned no variables. The code expects configuration such as APP_KEY, database settings, GEMINI_API_KEY, and optionally GOOGLE_TRANSLATE_KEY. Verify actual runtime configuration before assuming these dependencies are active.
 
 A successful homepage response is not evidence that the backend, database, AI, or marketplace workflow is operational.
 
