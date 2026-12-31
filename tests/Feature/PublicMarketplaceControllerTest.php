@@ -30,7 +30,7 @@ class PublicMarketplaceControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('total', 1)
             ->assertJsonPath('data.0.client.name', 'Cliente de Teste')
-            ->assertJsonMissingPath('data.0.client.contact');
+            ->assertDontSee('09000000000');
 
         $this->getJson('/api/service-requests?session_id=' . (string) Str::uuid())
             ->assertOk()
@@ -108,8 +108,8 @@ class PublicMarketplaceControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('total', 1)
             ->assertJsonPath('data.0.name', 'Empresa Verificada')
-            ->assertJsonMissingPath('data.0.contact_phone')
-            ->assertJsonMissingPath('data.0.contact_email');
+            ->assertDontSee('contact_phone')
+            ->assertDontSee('contact_email');
     }
 
     public function test_phrasebook_translates_only_known_phrases(): void
@@ -133,7 +133,7 @@ class PublicMarketplaceControllerTest extends TestCase
         $this->getJson('/api/firebase-web-config')
             ->assertStatus(503)
             ->assertJsonPath('status', 0)
-            ->assertJsonMissingPath('private_key');
+            ->assertDontSee('private_key');
     }
 
     public function test_health_response_does_not_expose_runtime_details(): void
@@ -142,7 +142,7 @@ class PublicMarketplaceControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('status', 'ok')
             ->assertJsonPath('mode', 'production')
-            ->assertJsonMissingPath('php_version')
-            ->assertJsonMissingPath('database_host');
+            ->assertDontSee('php_version')
+            ->assertDontSee('database_host');
     }
 }

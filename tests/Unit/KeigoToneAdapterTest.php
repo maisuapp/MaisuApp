@@ -20,7 +20,7 @@ class KeigoToneAdapterTest extends TestCase
         $mockLlm = $this->createMock(LLMEnrichmentService::class);
         $mockLlm->method('extractStructuredData')
             ->willReturnCallback(function (string $content, string $context) {
-                if (str_contains($context, 'dispute')) {
+                if (str_contains($context, 'Contexto da conversa: dispute')) {
                     return [
                         'suggested' => '恐れ入りますが、納品内容について再度ご確認いただけますと幸いでございます。',
                         'explanation' => 'Tom diplomático conciliatório para desescalar tensão conforme etiqueta japonesa.',

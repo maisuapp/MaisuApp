@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 class ReputationManagerTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Test successful milestone with 5-star rating elevates score.
      */
@@ -19,14 +21,13 @@ class ReputationManagerTest extends TestCase
     {
         $manager = new ReputationManager();
 
-        $provider = new ServiceProvider([
+        $provider = ServiceProvider::create([
             'identity_hash' => hash('sha256', 'test_provider_1'),
             'business_name' => 'Tanaka Electric Tokyo',
             'prefecture_code' => '13',
+            'source_name' => 'manual_test',
             'reputation_score' => 60.0,
         ]);
-        $provider->id = 101;
-        $provider->exists = true;
 
         $outcomeData = [
             'status' => 'completed',
@@ -48,14 +49,13 @@ class ReputationManagerTest extends TestCase
     {
         $manager = new ReputationManager();
 
-        $provider = new ServiceProvider([
+        $provider = ServiceProvider::create([
             'identity_hash' => hash('sha256', 'test_provider_2'),
             'business_name' => 'Fast Move Cleaners',
             'prefecture_code' => '23',
+            'source_name' => 'manual_test',
             'reputation_score' => 50.0,
         ]);
-        $provider->id = 102;
-        $provider->exists = true;
 
         // Severe dispute outcome: -20 dispute, -5 lateness, -10 low rating => drops from 50 to 15
         $outcomeData = [

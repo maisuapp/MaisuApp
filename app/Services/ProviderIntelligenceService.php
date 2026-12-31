@@ -152,7 +152,7 @@ class ProviderIntelligenceService
 
         // Check if raw string contains known kanji substring
         foreach (self::PREFECTURE_MAP as $key => $code) {
-            if (preg_match('/[\x{4e00}-\x{9fa5}]/u', $key) && mb_strpos($clean, $key) !== false) {
+            if (is_string($key) && preg_match('/[\x{4e00}-\x{9fa5}]/u', $key) && mb_strpos($clean, $key) !== false) {
                 return $code;
             }
         }

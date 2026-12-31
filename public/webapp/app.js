@@ -36,6 +36,7 @@ function localPreviewFallback(path, options = {}) {
     return { status: 1, total: rows.length, data: rows };
   }
   if (path === '/api/service-requests' && method === 'POST') {
+    if (body.privacy_consent !== true || !body.client_name || !body.client_contact || !body.city || !body.service_details) throw new Error('Preencha os dados obrigatórios e aceite o aviso de privacidade.');
     const rows = getRows('maisuapp_preview_requests');
     const protocol = 'MAISU-PREVIEW-' + Date.now().toString(36).toUpperCase();
     rows.unshift({
@@ -50,6 +51,7 @@ function localPreviewFallback(path, options = {}) {
     return { status: 1, protocol, message: 'Solicitação salva somente neste navegador. Ela não foi enviada à equipe nem a prestadores.' };
   }
   if (path === '/api/provider-signups' && method === 'POST') {
+    if (body.privacy_consent !== true || !body.name || !body.category || !body.city || !body.contact || !body.description) throw new Error('Preencha os dados obrigatórios e aceite o aviso de privacidade.');
     const rows = getRows('maisuapp_preview_signups');
     const signupId = 'PREVIEW-' + Date.now().toString(36).toUpperCase();
     rows.unshift({ ...body, id: signupId, status: 'pending_verification', created_at: new Date().toISOString() });
