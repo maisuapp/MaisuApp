@@ -1,41 +1,44 @@
-#!/bin/bash
-set -e
+#!/bin/sh
+set -eu
 
-echo "🚀 MaisuApp — Starting deployment..."
+echo "MaisuApp: starting container"
 
-# Wait for database to be available
-echo "⏳ Waiting for database connection..."
+: "${APP_KEY:?APP_KEY is required}"
+: "${DB_HOST:?DB_HOST is required}"
+: "${DB_DATABASE:?DB_DATABASE is required}"
+: "${DB_USERNAME:?DB_USERNAME is required}"
+: "${DB_PASSWORD:?DB_PASSWORD is required}"
+
+echo "Waiting for the configured MySQL database..."
 max_tries=30
 count=0
-until php -r "try { new PDO('mysql:host='.getenv('DB_HOST').';port='.(getenv('DB_PORT')?:'3306').';dbname='.getenv('DB_DATABASE'), getenv('DB_USERNAME'), getenv('DB_PASSWORD')); exit(0); } catch (Exception \$e) { exit(1); }" 2>/dev/null || [ $count -ge $max_tries ]; do
-    sleep 2
+until php -r 'try { new PDO("mysql:host=".getenv("DB_HOST").";port=".(getenv("DB_PORT") ?: "3306").";dbname=".getenv("DB_DATABASE"), getenv("DB_USERNAME"), getenv("DB_PASSWORD"), [PDO::ATTR_TIMEOUT => 3]); exit(0); } catch (Throwable $e) { exit(1); }' >/dev/null 2>&1; do
     count=$((count + 1))
-    echo "  Attempt $count/$max_tries..."
+    if [ "$count" -ge "$max_tries" ]; then
+        echo "ERROR: MySQL did not become available after $max_tries attempts."
+        exit 1
+    fi
+    echo "Database not ready; retry $count/$max_tries..."
+    sleep 2
 done
 
-# Run Laravel setup commands
-echo "🔧 Configuring Laravel caches..."
-php artisan config:clear || true
-php artisan cache:clear || true
-php artisan config:cache || true
-php artisan route:cache || (echo "⚠️ Route cache skipped, running dynamic routes" && php artisan route:clear || true)
-php artisan view:cache || true
+echo "Clearing stale Laravel caches..."
+php artisan config:clear
+php artisan cache:clear
 
-# Run migrations (safe with --force in production)
-echo "📦 Running database migrations..."
-php artisan migrate --force || echo "⚠️  Migration skipped"
+echo "Running database migrations (deployment stops if a migration fails)..."
+php artisan migrate --force
 
-# Create storage link
-echo "🔗 Creating storage link..."
-rm -f public/storage 2>/dev/null || true
+echo "Building Laravel configuration and view caches..."
+php artisan config:cache
+php artisan view:cache
+
+echo "Creating storage symlink..."
 php artisan storage:link || true
 
-# Configure Nginx port dynamically
 APP_PORT=${PORT:-10000}
-echo "🌐 Configuring Nginx to listen on port ${APP_PORT}..."
+echo "Configuring Nginx on port ${APP_PORT}..."
 sed -i "s/__PORT__/${APP_PORT}/g" /etc/nginx/http.d/default.conf
 
-echo "✅ MaisuApp is ready!"
-
-# Start supervisor (runs Nginx + PHP-FPM)
+echo "MaisuApp container is ready."
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf

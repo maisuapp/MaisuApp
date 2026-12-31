@@ -887,7 +887,7 @@
     @php $map_key = \App\model\GeneralSettings::first() @endphp
     <script src="//maps.googleapis.com/maps/api/js?key={{ isset($map_key)? ($map_key->map_key != Null)? $map_key->map_key : 0 : 0 }}&libraries=places&callback=initMap"
             async defer></script>
-    {{--<script src="//maps.googleapis.com/maps/api/js?key=AIzaSyC2om7Ou9BHa4LRfD8l0M7gywGiNADdTSA&libraries=places&callback=initMap"--}}
+    {{--<script src="//maps.googleapis.com/maps/api/js?key={{ config('services.google_maps.api_key') }}&libraries=places&callback=initMap"--}}
     {{--async defer></script>--}}
 @endsection
 

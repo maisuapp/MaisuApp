@@ -486,9 +486,15 @@ class NotificationClass
     //fetch fcm bearer token or renew if its expired
     public function fetchFCMBearerToken()
     {
+        $generalSettings = request()->get('general_settings');
+        if (!$generalSettings) {
+            logger()->warning('Firebase notification settings are unavailable in this request.');
+            return null;
+        }
+
         $current_date_time = date('Y-m-d H:i:s');
-        //current token is expired so generate new token
-        if (request()->get('general_settings')->fcm_bearer_token_expiry_date == Null || $current_date_time >= request()->get('general_settings')->fcm_bearer_token_expiry_date){
+        // Generate a new token only when the cached token is missing or expired.
+        if (!$generalSettings->fcm_bearer_token_expiry_date || $current_date_time >= $generalSettings->fcm_bearer_token_expiry_date) {
 
             //to use direct json file instead of custom file in config directory enable this code and use below variables instead
             //read service account details
@@ -497,7 +503,21 @@ class NotificationClass
             //$authConfig = json_decode($authConfigString);
 
             //read private key for service account details from config directory
-            $secret = openssl_get_privatekey(config('firebase-cloud-messaging.configurations.private_key'));
+            $privateKey = config('firebase-cloud-messaging.configurations.private_key');
+            $clientEmail = config('firebase-cloud-messaging.configurations.client_email');
+            $projectId = config('firebase-cloud-messaging.configurations.project_id');
+            $tokenUri = config('firebase-cloud-messaging.configurations.token_uri');
+
+            if (!$privateKey || !$clientEmail || !$projectId || !$tokenUri) {
+                logger()->warning('Firebase Cloud Messaging is not configured; notification delivery is disabled.');
+                return null;
+            }
+
+            $secret = openssl_pkey_get_private($privateKey);
+            if (!$secret) {
+                logger()->warning('Firebase service-account private key could not be loaded.');
+                return null;
+            }
 
             //create the token header
             $header = json_encode([
@@ -514,9 +534,9 @@ class NotificationClass
 
             //initialize payload
             $payload = json_encode([
-                "iss" => config('firebase-cloud-messaging.configurations.client_email'),
+                "iss" => $clientEmail,
                 "scope" => "https://www.googleapis.com/auth/firebase.messaging",
-                "aud" => config('firebase-cloud-messaging.configurations.token_uri'),
+                "aud" => $tokenUri,
                 "exp" => $end,
                 "iat" => $start
             ]);
@@ -541,7 +561,8 @@ class NotificationClass
                 'http' => array(
                     'method'  => 'POST',
                     'content' => 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=' . $jwt,
-                    'header'  => 'Content-Type: application/x-www-form-urlencoded'
+                    'header'  => 'Content-Type: application/x-www-form-urlencoded',
+                    'timeout' => 8
                 )
             );
 
@@ -549,18 +570,22 @@ class NotificationClass
             $context  = stream_context_create($options);
 
             //read the created stream context and save the string from file
-            $responseText = file_get_contents(config('firebase-cloud-messaging.configurations.token_uri'), false, $context);
+            $responseText = @file_get_contents($tokenUri, false, $context);
+            if ($responseText === false) {
+                logger()->warning('Firebase OAuth token request failed.');
+                return null;
+            }
 
             //decode the response text and read the token amd its expiry time in seconds from json object
             $response = json_decode($responseText);
 
-            if ($response == Null || $response->access_token == Null){
-                //didn't get valid response while requesting new token so use the existing token
-                return request()->get('general_settings')->fcm_bearer_token;
+            if (!$response || empty($response->access_token)) {
+                logger()->warning('Firebase OAuth response did not contain an access token.');
+                return null;
             }
 
             //generate expiry date according to settings
-            $expiry_date_time = date('Y-m-d H:i', strtotime("+" . request()->get('general_settings')->fcm_bearer_token_expiry_mins . " minutes", strtotime($current_date_time)));
+            $expiry_date_time = date('Y-m-d H:i', strtotime("+" . (int) $generalSettings->fcm_bearer_token_expiry_mins . " minutes", strtotime($current_date_time)));
 
             //update existing token with new token & its expiry date
             GeneralSettings::query()->update(['fcm_bearer_token' => $response->access_token,'fcm_bearer_token_expiry_date' => $expiry_date_time]);
@@ -569,16 +594,18 @@ class NotificationClass
         }
         else{
             //current token is not expired so use the existing token
-            return request()->get('general_settings')->fcm_bearer_token;
+            return $generalSettings->fcm_bearer_token;
         }
     }
     //send flow notification via cURL call to FCM V1 API
     public function sendFlowNotification($device_token_array,$notification_data_array,$multiple_tokens)
     {
-        //cURL url
-        $fcm_url = "https://fcm.googleapis.com/v1/projects/" . config('firebase-cloud-messaging.configurations.project_id') . "/messages:send";
-        //fetch fcm bearer token and renew if its expired
+        $projectId = config('firebase-cloud-messaging.configurations.project_id');
         $fcm_bearer_token = $this->fetchFCMBearerToken();
+        if (!$projectId || !$fcm_bearer_token) {
+            return false;
+        }
+        $fcm_url = "https://fcm.googleapis.com/v1/projects/" . $projectId . "/messages:send";
         //cURL headers
         $headers = [
             "Content-Type: application/json",
@@ -690,10 +717,12 @@ class NotificationClass
     //send push notification via cURL call to FCM V1 API
     public function sendPushNotification($topic,$title,$message,$notification_type)
     {
-        //cURL url
-        $fcm_url = "https://fcm.googleapis.com/v1/projects/" . config('firebase-cloud-messaging.configurations.project_id') . "/messages:send";
-        //fetch fcm bearer token and renew if its expired
+        $projectId = config('firebase-cloud-messaging.configurations.project_id');
         $fcm_bearer_token = $this->fetchFCMBearerToken();
+        if (!$projectId || !$fcm_bearer_token) {
+            return false;
+        }
+        $fcm_url = "https://fcm.googleapis.com/v1/projects/" . $projectId . "/messages:send";
         //cURL headers
         $headers = [
             "Content-Type: application/json",

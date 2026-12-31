@@ -19,3 +19,10 @@ composer.phar
 composer-setup.php
 db_maisu_backup.sql
 *.sql
+
+# Local MaisuApp prototype data and credentials
+/storage/app/maisuapp-local/
+/storage/app/maisuapp-legacy-data/
+/webapp/.env
+/webapp/node_modules/
+/public/webapp/data/

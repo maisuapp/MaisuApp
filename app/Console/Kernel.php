@@ -2,7 +2,7 @@
 
 namespace App\Console;
 
-use http\Exception;
+
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -14,7 +14,9 @@ class Kernel extends ConsoleKernel
      * @var array
      */
     protected $commands = [
-        //
+        \App\Console\Commands\ImportProfessionalsCommand::class,
+        \App\Console\Commands\ScrapeProvidersCommand::class,
+        \App\Console\Commands\GenerateMarketGapInsightsCommand::class,
     ];
 
     /**
@@ -25,10 +27,7 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        $schedule->command('driver_new_request_notification', ['--delay'=> 0])
-            ->everyMinute();
-        $schedule->command('driver_new_request_notification', ['--delay'=> 15])
-            ->everyMinute();
+        // No recurring production jobs are enabled until their dependencies and ownership are verified.
     }
 
     /**
@@ -41,9 +40,5 @@ class Kernel extends ConsoleKernel
         $this->load(__DIR__.'/Commands');
 
         require base_path('routes/console.php');
-    }
-    public function render($request, Exception $exception)
-    {
-        return parent::render($request, $exception);
     }
 }

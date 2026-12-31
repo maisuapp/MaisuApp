@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MaisuApp — Administração local</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html"><img src="assets/images/maisuapp-icon.png" alt="" width="42" height="42"><span><strong>Maisu<span>App</span></strong><small>Administração local</small></span></a>
+    <nav><a href="index.html">Voltar ao MVP</a></nav><span class="status-pill online">Acesso somente neste computador</span>
+  </header>
+  <main>
+    <section class="section">
+      <span class="eyebrow">OPERAÇÃO LOCAL</span><h1 style="font-size:38px">Painel administrativo</h1>
+      <div class="notice"><strong>Ambiente local e sem autenticação.</strong><p>O servidor está vinculado a 127.0.0.1. Não exponha esta página à internet ou à rede pública. Use a revisão manual somente após conferir identidade, autorização de divulgação e credenciais aplicáveis.</p></div>
+    </section>
+    <section class="section">
+      <div class="section-heading"><div><span class="eyebrow">DEMANDA</span><h2>Solicitações recebidas</h2><p>Registros de teste salvos neste computador.</p></div><button id="reload-requests" class="button secondary">Atualizar</button></div>
+      <div id="admin-requests" class="history-list"><div class="empty-state">Carregando...</div></div>
+    </section>
+    <section class="section">
+      <div class="section-heading"><div><span class="eyebrow">OFERTA</span><h2>Cadastros de prestadores</h2><p>Cadastros permanecem privados até aprovação documentada.</p></div><button id="reload-signups" class="button secondary">Atualizar</button></div>
+      <div id="admin-signups" class="history-list"><div class="empty-state">Carregando...</div></div>
+    </section>
+  </main>
+  <footer class="site-footer"><span>MaisuApp · Painel local</span><a href="index.html">Abrir o MVP</a></footer>
+  <script src="admin.js" defer></script>
+</body></html>

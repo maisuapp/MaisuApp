@@ -110,7 +110,7 @@
     </form>
 
 </div>
-{{--<script src="//maps.googleapis.com/maps/api/js?key=AIzaSyC703aCvZmrdfFlNxArFXzBL_OBNuF4AC4&libraries=places"></script>--}}
+{{--<script src="//maps.googleapis.com/maps/api/js?key={{ config('services.google_maps.api_key') }}&libraries=places"></script>--}}
 {{--<script src="http://maps.googleapis.com/maps/api/js?libraries=places" type="text/javascript"></script>--}}
 
 <script>

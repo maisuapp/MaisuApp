@@ -26,18 +26,13 @@
       "destination": "/public/firebase-messaging-sw.js"
     },
     {
-      "source": "/(.*)\\.(css|js|jpg|jpeg|png|gif|svg|ico|woff|woff2|ttf|eot)$",
-      "destination": "/public/$1.$2"
-    },
-    {
       "source": "/((?!api/).*)",
       "destination": "/api/index.php"
     }
   ],
   "env": {
     "APP_ENV": "production",
-    "APP_DEBUG": "true",
-    "APP_KEY": "base64:Uw/BK+G6f0msrdQcHP3ooj8ftPIfCu8g7ojSRqHlaho=",
+    "APP_DEBUG": "false",
     "APP_CONFIG_CACHE": "/tmp/config.php",
     "APP_EVENTS_CACHE": "/tmp/events.php",
     "APP_PACKAGES_CACHE": "/tmp/packages.php",
@@ -46,6 +41,7 @@
     "VIEW_COMPILED_PATH": "/tmp/storage/framework/views",
     "CACHE_DRIVER": "array",
     "LOG_CHANNEL": "stderr",
-    "SESSION_DRIVER": "cookie"
+    "SESSION_DRIVER": "cookie",
+    "QUEUE_CONNECTION": "sync"
   }
 }

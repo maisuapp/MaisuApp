@@ -129,7 +129,7 @@
 <script type="text/javascript" src="{{ asset('assets/js/vertical-layout.min.js')}}"></script>
 <script type="text/javascript" src="{{ asset('assets/js/sweetalert.min.js') }}"></script>
 <script type="text/javascript" src="{{ asset('assets/js/jquery.bootstrap-growl.min.js')}}"></script>
-{{--<script src="//maps.googleapis.com/maps/api/js?key=AIzaSyC703aCvZmrdfFlNxArFXzBL_OBNuF4AC4&libraries=places"></script>--}}
+{{--<script src="//maps.googleapis.com/maps/api/js?key={{ config('services.google_maps.api_key') }}&libraries=places"></script>--}}
 <script type="text/javascript" src="{{ asset('assets/js/custom.js')}}"></script>
 <script>
     $("[data-toggle='tooltip']").click(function () {

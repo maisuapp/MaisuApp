@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Http\Request;
+use App\Http\Controllers\PublicMarketplaceController;
 
 
 /*
@@ -14,9 +15,81 @@ use Illuminate\Http\Request;
 |
 */
 
+// Public MaisuApp MVP endpoints. Personal data is never included in directory responses.
+Route::get('/health', [PublicMarketplaceController::class, 'health']);
+Route::get('/firebase-web-config', [PublicMarketplaceController::class, 'firebaseWebConfig']);
+Route::get('/professionals', [PublicMarketplaceController::class, 'professionals']);
+Route::post('/service-requests', [PublicMarketplaceController::class, 'storeRequest']);
+Route::get('/service-requests', [PublicMarketplaceController::class, 'requestHistory']);
+Route::post('/provider-signups', [PublicMarketplaceController::class, 'storeProviderSignup']);
+Route::post('/ai/translate', [PublicMarketplaceController::class, 'translatePhrase']);
+
 Route::middleware('auth:api')->get('/user', function (Request $request) {
     return $request->user();
 });
+
+// Bot endpoint – handles chat messages and optional translation
+Route::post('/bot/message', [\App\Http\Controllers\BotController::class, 'handle'])->name('bot.message');
+Route::post('/bot/orders/confirm', [\App\Http\Controllers\BotController::class, 'confirmOrder'])->name('bot.orders.confirm');
+
+/*
+|--------------------------------------------------------------------------
+| MaisuApp Data Ingestion & Scraping Webhooks (V1)
+|--------------------------------------------------------------------------
+*/
+Route::prefix('v1')->group(function () {
+    // 1. Webhook endpoint with HMAC SHA-256 signature validation
+    Route::post('/webhooks/professionals', [
+        'middleware' => ['webhook.hmac'],
+        'as' => 'api.v1.webhooks.professionals',
+        'uses' => 'Api\V1\ProfessionalWebhookController@store',
+    ]);
+
+    // 2. Public Masked Listing (APPI Privacy Compliant - Phone/Email Masked)
+    Route::get('/professionals', function (Request $request) {
+        $query = \App\Models\ServiceProvider::query()->active()->claimed()->where('verification_level', 'verified_identity')->masked();
+
+        if ($pref = $request->query('prefecture')) {
+            $code = (new \App\Services\ProviderIntelligenceService())->standardizePrefecture($pref);
+            if ($code) {
+                $query->where('prefecture_code', $code);
+            }
+        }
+
+        if ($q = $request->query('q')) {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('business_name', 'LIKE', "%{$q}%")
+                    ->orWhere('name', 'LIKE', "%{$q}%")
+                    ->orWhere('city', 'LIKE', "%{$q}%");
+            });
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $query->orderBy('quality_score', 'desc')->paginate(20),
+        ]);
+    });
+
+    // 3. Profile Claiming & Verification Lifecycle (Authenticated)
+    Route::middleware('auth:api')->group(function () {
+        Route::post('/professionals/{id}/claim', [
+            'as' => 'api.v1.professionals.claim',
+            'uses' => 'Api\V1\ServiceProviderClaimController@claim',
+        ]);
+
+        Route::post('/professionals/{id}/verify-claim', [
+            'as' => 'api.v1.professionals.verify_claim',
+            'uses' => 'Api\V1\ServiceProviderClaimController@verifyClaim',
+        ]);
+    });
+
+    // 4. Keigo AI Co-Pilot: Real-time tone adaptation for chat
+    Route::post('/chats/{chat_id}/messages/ai-assist', [
+        'as' => 'api.v1.chats.ai_assist',
+        'uses' => 'Api\V1\ChatAiAssistController@assist',
+    ]);
+});
+
 Route::group(['middleware' => 'setLocaleLang'], function () {
     Route::middleware('api')->group(function () {
 
@@ -24,7 +97,7 @@ Route::group(['middleware' => 'setLocaleLang'], function () {
 
         Route::post('/test-email-templates', ['as' => 'post:customer:test_email_templates', 'uses' => 'Api\CustomerApiController@postTestEmailTemplates']);
 
-        Route::post('/google-map', ['as' => 'post:customer:firebase_security_rules', 'uses' => 'Api\CustomerApiController@postFirebaseSecurityRules']);
+        Route::post('/google-map', ['as' => 'post:customer:firebase_security_rules', 'uses' => 'Api\CustomerApiController@postFirebaseSecurityRules'])->middleware('throttle:20,1');
 
         Route::prefix('customer')->group(function () {
             Route::post('/remove-account',['as'=>'post:customer:remove_account','uses'=>'Api\CustomerApiController@postUserRemoveAccount']);

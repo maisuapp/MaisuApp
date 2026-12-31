@@ -68,7 +68,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function register()
     {
-        //
+        $this->app->singleton(
+            \App\Services\LLMEnrichmentService::class,
+            \App\Services\LLM\OpenAILLMAdapter::class
+        );
     }
 }
 

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101426">
+  <title>MaisuApp — Serviços no Japão</title>
+  <meta name="description" content="Protótipo MaisuApp para conectar clientes e prestadores de serviços no Japão.">
+  <link rel="icon" href="assets/images/favicon.png" type="image/png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="MaisuApp início">
+      <img src="assets/images/maisuapp-icon.png" alt="" width="42" height="42">
+      <span><strong>Maisu<span>App</span></strong><small>Serviços no Japão</small></span>
+    </a>
+    <nav aria-label="Navegação principal">
+      <a href="#explorar">Explorar</a>
+      <a href="#solicitar">Solicitar serviço</a>
+      <a href="#prestador">Sou prestador</a>
+      <a href="#frases">Frases em japonês</a>
+      <a href="admin.html" class="admin-link">Admin local</a>
+    </nav>
+    <span id="health-status" class="status-pill" role="status">Verificando...</span>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <span id="hero-eyebrow" class="eyebrow">MVP · EM VALIDAÇÃO</span>
+        <h1>Conectando pessoas e serviços no Japão.</h1>
+        <p>Encontre prestadores com verificação concluída ou registre uma solicitação para triagem manual. Nenhum perfil aparece como verificado sem evidência e revisão.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#explorar">Explorar prestadores</a>
+          <a class="button secondary" href="#solicitar">Solicitar um serviço</a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="hero-mark"><img src="assets/images/maisuapp-logo.png" alt=""></div>
+        <div class="hero-tag tag-one">日本 · Japan</div>
+        <div class="hero-tag tag-two">PT ↔ JA</div>
+      </div>
+    </section>
+
+    <div id="deployment-notice" class="preview-banner" hidden>Prévia web: os cadastros e solicitações ficam somente neste navegador. Nada é enviado à equipe ou aos prestadores.</div>
+
+    <section id="explorar" class="section">
+      <div class="section-heading">
+        <div><span class="eyebrow">CATÁLOGO</span><h2>Prestadores disponíveis</h2><p>Somente perfis com verificação concluída são exibidos.</p></div>
+        <span class="counter" id="provider-count">0 perfis</span>
+      </div>
+      <form id="search-form" class="search-panel">
+        <label class="field grow"><span>O que você procura?</span><input id="search-query" type="search" maxlength="120" placeholder="Ex.: eletricista, limpeza, tradução"></label>
+        <label class="field"><span>Cidade / região</span><input id="search-city" type="text" maxlength="100" placeholder="Ex.: Izumo, Shimane"></label>
+        <button class="button primary" type="submit">Buscar</button>
+      </form>
+      <div id="provider-results" class="provider-grid" aria-live="polite">
+        <div class="empty-state"><strong>Carregando catálogo...</strong><p>Consultando perfis verificados.</p></div>
+      </div>
+    </section>
+
+    <section id="solicitar" class="section two-column">
+      <div class="section-intro">
+        <span class="eyebrow">CLIENTES</span>
+        <h2>Não encontrou o que precisa?</h2>
+        <p id="request-intro-note">Registre o serviço desejado. Neste protótipo local, a solicitação fica salva neste computador e não é enviada a prestadores.</p>
+        <ul class="check-list"><li>Protocolo para acompanhar o registro</li><li>Busca manual de prestador ainda pendente</li><li>Sem cobrança e sem envio de dados de cartão</li></ul>
+      </div>
+      <form id="request-form" class="form-card">
+        <h3>Solicitar um serviço</h3>
+        <div class="form-grid">
+          <label class="field"><span>Seu nome *</span><input id="request-name" required maxlength="120" autocomplete="name" placeholder="Nome completo"></label>
+          <label class="field"><span>Telefone / WhatsApp / LINE *</span><input id="request-contact" required maxlength="160" autocomplete="tel" placeholder="Seu contato"></label>
+          <label class="field"><span>Cidade / província *</span><input id="request-city" required maxlength="120" placeholder="Ex.: Izumo, Shimane"></label>
+          <label class="field"><span>Categoria</span><select id="request-category"><option>Serviço geral</option><option>Elétrica / Ar-condicionado</option><option>Tradução / Assessoria</option><option>Mecânica / Shaken</option><option>Limpeza / Mudança</option><option>Reformas</option><option>Aulas</option><option>TI</option></select></label>
+          <label class="field"><span>Data desejada</span><input id="request-date" maxlength="100" placeholder="Ex.: sábado de manhã"></label>
+          <label class="field"><span>Orçamento estimado (¥)</span><input id="request-budget" maxlength="80" placeholder="Opcional"></label>
+        </div>
+        <label class="field"><span>Descreva o que precisa *</span><textarea id="request-details" required maxlength="4000" rows="4" placeholder="Explique o serviço, a localização e os detalhes importantes."></textarea></label>
+        <label class="consent"><input id="request-consent" type="checkbox" required><span id="request-consent-copy">Autorizo o armazenamento local destes dados para testar o fluxo do MaisuApp. Entendo que a solicitação não será enviada a um prestador nesta versão.</span></label>
+        <button class="button primary full" type="submit"><span id="request-submit-label">Registrar solicitação no protótipo</span></button>
+        <p id="request-status" class="form-status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="historico" class="section">
+      <div class="section-heading">
+        <div><span class="eyebrow">ACOMPANHAMENTO</span><h2>Minhas solicitações</h2><p>Exibe somente registros associados a esta sessão do navegador.</p></div>
+        <button id="refresh-history" class="button secondary" type="button">Atualizar</button>
+      </div>
+      <div id="request-history" class="history-list"><div class="empty-state"><strong>Nenhuma solicitação registrada.</strong></div></div>
+    </section>
+
+    <section id="prestador" class="section two-column provider-section">
+      <div class="section-intro">
+        <span class="eyebrow">PRESTADORES</span>
+        <h2>Trabalha por conta própria no Japão?</h2>
+        <p>Envie seu cadastro para análise. Ele não será publicado automaticamente. A equipe deverá confirmar identidade, autorização de divulgação e credenciais aplicáveis antes de ativar o perfil.</p>
+        <div class="notice"><strong>Importante</strong><p>Não informe dados de clientes nem documentos sensíveis neste protótipo local.</p></div>
+      </div>
+      <form id="provider-form" class="form-card">
+        <h3>Cadastro de prestador</h3>
+        <div class="form-grid">
+          <label class="field"><span>Nome / nome comercial *</span><input id="provider-name" required maxlength="120" placeholder="Nome ou empresa"></label>
+          <label class="field"><span>Categoria *</span><select id="provider-category" required><option value="">Selecione</option><option>Elétrica / Ar-condicionado</option><option>Tradução / Assessoria</option><option>Mecânica / Shaken</option><option>Limpeza / Mudança</option><option>Reformas</option><option>Aulas</option><option>TI</option><option>Outros</option></select></label>
+          <label class="field"><span>Cidade / província *</span><input id="provider-city" required maxlength="120" placeholder="Ex.: Izumo, Shimane"></label>
+          <label class="field"><span>Telefone / WhatsApp / LINE *</span><input id="provider-contact" required maxlength="160" placeholder="Contato para retorno"></label>
+          <label class="field"><span>E-mail (opcional)</span><input id="provider-email" type="email" maxlength="160" placeholder="voce@exemplo.jp"></label>
+          <label class="field"><span>Experiência (opcional)</span><input id="provider-experience" maxlength="100" placeholder="Informe apenas o que puder comprovar"></label>
+          <label class="field"><span>Preço base em ienes (opcional)</span><input id="provider-price" type="number" min="0" max="100000000" placeholder="¥"></label>
+        </div>
+        <label class="field"><span>Descrição dos serviços *</span><textarea id="provider-description" required maxlength="3000" rows="4" placeholder="Descreva os serviços, a região atendida e as qualificações relevantes."></textarea></label>
+        <label class="consent"><input id="provider-consent" type="checkbox" required><span id="provider-consent-copy">Confirmo que as informações são verdadeiras e autorizo o armazenamento local para análise do cadastro. Entendo que o perfil permanecerá privado até a verificação.</span></label>
+        <button class="button primary full" type="submit"><span id="provider-submit-label">Enviar cadastro para análise</span></button>
+        <p id="provider-status" class="form-status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="frases" class="section phrase-section">
+      <div class="section-intro">
+        <span class="eyebrow">APOIO DE COMUNICAÇÃO</span><h2>Frases úteis em japonês</h2>
+        <p>Esta versão contém apenas algumas frases prontas. Tradução automática por IA ainda não está configurada.</p>
+      </div>
+      <form id="phrasebook-form" class="phrase-card">
+        <label class="field"><span>Digite uma frase curta</span><input id="phrasebook-input" maxlength="1000" placeholder="Ex.: Bom dia"></label>
+        <button class="button secondary" type="submit">Consultar frase</button>
+        <div id="phrasebook-output" class="translation-output" aria-live="polite">A tradução aparecerá aqui quando houver uma frase correspondente no glossário.</div>
+      </form>
+    </section>
+
+    <section class="payment-notice">
+      <div><strong>Pagamentos online desativados</strong><p>Stripe ainda não está integrado. Não informe número de cartão, validade ou CVC. Nenhum valor será cobrado.</p></div>
+      <span class="disabled-pill">Checkout indisponível</span>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span id="footer-mode">© 2026 MaisuApp · MVP em validação</span>
+    <span id="footer-disclaimer">Dados de teste ficam neste computador e não são enviados a prestadores.</span>
+    <a href="admin.html">Painel administrativo local</a>
+  </footer>
+  <script src="app.js" defer></script>
+</body>
+</html>
