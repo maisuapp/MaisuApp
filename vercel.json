@@ -26,7 +26,35 @@
       "destination": "/public/firebase-messaging-sw.js"
     },
     {
-      "source": "/api/(?!index\\.php$)(.*)",
+      "source": "/api/health",
+      "destination": "/api/index.php"
+    },
+    {
+      "source": "/api/firebase-web-config",
+      "destination": "/api/index.php"
+    },
+    {
+      "source": "/api/professionals",
+      "destination": "/api/index.php"
+    },
+    {
+      "source": "/api/service-requests",
+      "destination": "/api/index.php"
+    },
+    {
+      "source": "/api/provider-signups",
+      "destination": "/api/index.php"
+    },
+    {
+      "source": "/api/ai/translate",
+      "destination": "/api/index.php"
+    },
+    {
+      "source": "/api/bot/message",
+      "destination": "/api/index.php"
+    },
+    {
+      "source": "/api/bot/orders/confirm",
       "destination": "/api/index.php"
     },
     {
