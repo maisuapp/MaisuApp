@@ -60,14 +60,14 @@ export default function ProfessionalDashboard() {
     if (!supabase || !userId) return;
     setSaving(true); setError(""); setNotice("");
     const payload = {
-      provider_id: userId, service_name: form.service_name.trim(), category: form.category,
+      service_name: form.service_name.trim(), category: form.category,
       description: form.description.trim(), service_area: form.service_area.trim(),
       price_amount: form.price_amount.trim() ? Number(form.price_amount) : null,
       price_type: form.price_type, delivery_mode: form.delivery_mode, updated_at: new Date().toISOString(),
     };
     const result = editingId
       ? await supabase.from("provider_services").update(payload).eq("id", editingId).eq("provider_id", userId)
-      : await supabase.from("provider_services").insert({ ...payload, status: "pending", is_active: true });
+      : await supabase.from("provider_services").insert({ ...payload, provider_id: userId, status: "pending", is_active: true });
     if (result.error) setError(result.error.message);
     else {
       setNotice(editingId ? "Serviço atualizado. O status de aprovação foi preservado." : "Serviço enviado para análise. Você pode cadastrar outros serviços.");
