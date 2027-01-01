@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     if (supabase) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (!error) return NextResponse.redirect(new URL("/auth/confirmed", url.origin));
+      if (!error) { const next = url.searchParams.get("next"); const destination = next === "/auth/reset-password" ? next : "/auth/confirmed"; return NextResponse.redirect(new URL(destination, url.origin)); }
     }
   }
 

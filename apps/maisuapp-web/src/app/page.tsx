@@ -72,6 +72,8 @@ export default function Home() {
   const [authNotice, setAuthNotice] = useState("");
   const [registrationSent, setRegistrationSent] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [resetBusy,setResetBusy]=useState(false);
+  const [resetNotice,setResetNotice]=useState("");
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [providerStatus, setProviderStatus] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("");
@@ -250,6 +252,8 @@ export default function Home() {
           </>}
           <label>E-mail *<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label>
           <label>{language === "ja" ? "パスワード（8文字以上）" : "Senha (mínimo 8 caracteres)"} *<input type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength={8} required autoComplete={authMode === "login" ? "current-password" : "new-password"}/></label>
+          {authMode === "login" && <button type="button" className="password-reset-link" disabled={resetBusy || !email.trim()} onClick={async()=>{if(!supabase)return;setResetBusy(true);setResetNotice("");setAuthError("");const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin+"/auth/callback?next=/auth/reset-password"});if(error)setAuthError(error.message);else setResetNotice("Enviamos um link de redefinição para seu e-mail. Verifique também a caixa de spam.");setResetBusy(false);}}>{resetBusy?"Enviando link...":"Esqueci minha senha"}</button>}
+          {resetNotice && <p className="form-success" role="status">{resetNotice}</p>}
           {authError && <p className="form-error" role="alert">{authError}</p>}
           {authNotice && <p className="form-success" role="status">{authNotice}</p>}
           <button className="button button-dark registration-submit" type="submit" disabled={authBusy}>{authBusy ? (language === "ja" ? "処理中..." : "Processando...") : authMode === "login" ? (language === "ja" ? "ログイン" : "Entrar") : (language === "ja" ? "アカウントを作成" : "Criar cadastro")} <span>↗</span></button>
