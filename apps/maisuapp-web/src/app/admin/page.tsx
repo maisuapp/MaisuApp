@@ -43,6 +43,10 @@ export default function AdminPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [busyId, setBusyId] = useState("");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginError, setLoginError] = useState("");
 
   const refresh = useCallback(async () => {
     if (!supabase) { setError("Supabase não configurado."); setLoading(false); return; }
@@ -69,6 +73,21 @@ export default function AdminPage() {
   }, [supabase]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  async function handleAdminLogin(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setLoginBusy(true); setLoginError("");
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email: loginEmail.trim(), password: loginPassword });
+    if (signInError) {
+      setLoginError("Não foi possível entrar. Verifique o e-mail e a senha.");
+      setLoginBusy(false);
+      return;
+    }
+    setLoginPassword("");
+    await refresh();
+    setLoginBusy(false);
+  }
 
   async function updateStatus(row: Application, status: Application["status"]) {
     if (!supabase || !adminId) return;
