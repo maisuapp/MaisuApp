@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Application = {
@@ -74,7 +74,7 @@ export default function AdminPage() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  async function handleAdminLogin(event: React.FormEvent<HTMLFormElement>) {
+  async function handleAdminLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
     setLoginBusy(true); setLoginError("");
