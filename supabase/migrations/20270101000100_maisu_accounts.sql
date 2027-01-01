@@ -123,3 +123,34 @@ begin
 end;
 $$;
 revoke all on function public.handle_new_maisu_user() from public, anon, authenticated;
+
+
+-- Provider catalog: each professional may publish multiple independently reviewed services.
+create table if not exists public.provider_services (
+ id uuid primary key default gen_random_uuid(),
+ provider_id uuid not null references public.profiles(id) on delete cascade,
+ service_name text not null check (char_length(service_name) between 2 and 140),
+ category text not null check (char_length(category) between 2 and 100),
+ description text not null check (char_length(description) between 20 and 2500),
+ service_area text not null check (char_length(service_area) between 2 and 160),
+ price_amount numeric check (price_amount is null or price_amount >= 0),
+ price_type text not null default 'quote' check (price_type in ('fixed','hourly','starting_at','quote')),
+ delivery_mode text not null default 'onsite' check (delivery_mode in ('onsite','remote','both')),
+ status text not null default 'pending' check (status in ('pending','approved','rejected','suspended')),
+ is_active boolean not null default true,
+ admin_notes text,
+ reviewed_at timestamptz,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
+);
+create index if not exists provider_services_owner_created_idx on public.provider_services(provider_id, created_at desc);
+create index if not exists provider_services_public_idx on public.provider_services(status, is_active, service_area);
+alter table public.provider_services enable row level security;
+grant select, insert, delete on public.provider_services to authenticated;
+grant update (service_name, category, description, service_area, price_amount, price_type, delivery_mode, is_active, updated_at) on public.provider_services to authenticated;
+create policy "provider_services_owner_select" on public.provider_services for select to authenticated using ((select auth.uid()) = provider_id);
+create policy "provider_services_owner_insert" on public.provider_services for insert to authenticated with check ((select auth.uid()) = provider_id and status = 'pending');
+create policy "provider_services_owner_update" on public.provider_services for update to authenticated using ((select auth.uid()) = provider_id) with check ((select auth.uid()) = provider_id);
+create policy "provider_services_owner_delete" on public.provider_services for delete to authenticated using ((select auth.uid()) = provider_id);
+create policy "provider_services_admin_select" on public.provider_services for select to authenticated using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+create policy "provider_services_admin_update" on public.provider_services for update to authenticated using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin') with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
