@@ -60,7 +60,8 @@ export default function Home() {
   const [language, setLanguage] = useState<"pt" | "ja">("pt");
   const [showRegistration, setShowRegistration] = useState(false);
   const [authMode, setAuthMode] = useState<"signup" | "login">("signup");
-  const [accountType, setAccountType] = useState<"customer" | "provider">("provider");
+  const [accountType, setAccountType] = useState<"customer" | "provider">("customer");
+  const [campaignCode, setCampaignCode] = useState("");
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
   const [businessName, setBusinessName] = useState("");
@@ -80,6 +81,11 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const t = copy[language];
   useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref === "partner_shimane_2027") {
+      setCampaignCode(ref);
+      setAccountType("customer");
+    }
     if (new URLSearchParams(window.location.search).get("admin_login") === "1") {
       setAuthMode("login");
       setShowRegistration(true);
@@ -131,7 +137,8 @@ export default function Home() {
       } else {
         const metadata = {
           full_name: name.trim(), phone: phone.trim(), account_type: accountType,
-          preferred_language: language, business_name: businessName.trim() || name.trim(),
+          preferred_language: language, acquisition_source: campaignCode ? "partner" : "direct", campaign_code: campaignCode || null,
+          business_name: businessName.trim() || name.trim(),
           category, city: city.trim(), description: description.trim() || "Descrição será adicionada posteriormente.",
         };
         const { data, error } = await supabase.auth.signUp({
@@ -175,7 +182,7 @@ export default function Home() {
     <section className="hero"><div className="hero-orb orb-one" /><div className="hero-orb orb-two" /><div className="hero-inner">
       <div className="eyebrow"><span className="eyebrow-dot" /> {t.eyebrow}</div>
       <h1>{t.headlineA}<br /><em>{t.headlineB}</em></h1>
-      <p className="hero-copy">{t.intro}</p>
+      <p className="hero-copy">{t.intro}</p>{campaignCode === "partner_shimane_2027" && <div className="partner-invite-banner" role="status"><b>{language === "ja" ? "提携企業の従業員向けご案内" : "Convite especial para funcionários de empresa parceira"}</b><span>{language === "ja" ? "登録は無料・任意です。ご自身でアカウントを作成してください。" : "Seu cadastro é gratuito e voluntário. Crie sua própria conta para participar."}</span><button type="button" onClick={() => { setAuthMode("signup"); setAccountType("customer"); setShowRegistration(true); }}>{language === "ja" ? "無料で登録する" : "Criar minha conta"}</button></div>}
       <div className="search-panel"><div className="search-input-wrap"><span className="search-icon">⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.searchPlaceholder} aria-label={t.searchPlaceholder} /></div><div className="search-divider" /><label className="region-select"><span className="pin">⌖</span><select value={region} onChange={(e) => setRegion(e.target.value)} aria-label={t.prefecture}>{prefectures.map((p) => <option key={p.code} value={p.code}>{p[language]}</option>)}</select></label><a className="button button-accent search-button" href="#resultados">{t.search} <span>→</span></a></div>
       <div className="hero-meta"><span><b>5</b> {t.provinces}</span><i /><span><b>1</b> {t.onePlace}</span><span className="hero-note">{t.audience}</span></div>
     </div><div className="hero-stamp"><span>LOCAL</span><b>つながる</b><span>TOGETHER</span></div></section>
