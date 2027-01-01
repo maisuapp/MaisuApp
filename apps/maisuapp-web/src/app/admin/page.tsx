@@ -101,7 +101,7 @@ export default function AdminPage() {
   ), [profiles, search]);
 
   if (loading) return <main className="admin-shell"><div className="admin-loading">Carregando MaisuApp Admin Center...</div></main>;
-  if (!authorized) return <main className="admin-shell"><div className="admin-access"><span className="admin-brand-mini">MAISUAPP · ADMIN</span><h1>Acesso restrito</h1><p>Entre com uma conta que tenha permissão administrativa.</p><a className="admin-primary" href="/">Voltar ao MaisuApp</a></div></main>;
+  if (!authorized) return <main className="admin-shell"><div className="admin-access"><span className="admin-brand-mini">MAISUAPP · ADMIN</span><h1>Acesso restrito</h1><p>Entre com a conta administrativa para abrir o painel de gestão.</p><a className="admin-primary" href="/?admin_login=1">Entrar como administrador</a><a className="admin-access-back" href="/">Voltar ao MaisuApp</a></div></main>;
 
   return <main className="admin-shell">
     <aside className="admin-sidebar">
