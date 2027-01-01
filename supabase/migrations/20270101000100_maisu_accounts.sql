@@ -73,6 +73,14 @@ begin
 end;
 $$;
 revoke all on function public.handle_new_maisu_user() from public, anon, authenticated;
+
+grant update (status, admin_notes, reviewed_at, updated_at) on public.provider_applications to authenticated;
+create policy "provider_application_admin_select" on public.provider_applications
+  for select to authenticated using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+create policy "provider_application_admin_update" on public.provider_applications
+  for update to authenticated using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+  with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
 drop trigger if exists on_auth_user_created_maisu on auth.users;
 create trigger on_auth_user_created_maisu after insert on auth.users
 for each row execute function public.handle_new_maisu_user();
