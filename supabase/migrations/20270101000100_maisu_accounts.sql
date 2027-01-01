@@ -84,3 +84,42 @@ create policy "provider_application_admin_update" on public.provider_application
 drop trigger if exists on_auth_user_created_maisu on auth.users;
 create trigger on_auth_user_created_maisu after insert on auth.users
 for each row execute function public.handle_new_maisu_user();
+
+
+-- Partner acquisition attribution (no third-party employee roster import)
+alter table public.profiles
+  add column if not exists acquisition_source text not null default 'direct',
+  add column if not exists campaign_code text;
+create index if not exists profiles_campaign_created_idx
+  on public.profiles(campaign_code, created_at desc);
+
+create or replace function public.handle_new_maisu_user()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_type text;
+  v_name text;
+begin
+  v_type := case when new.raw_user_meta_data ->> 'account_type' = 'provider' then 'provider' else 'customer' end;
+  v_name := coalesce(nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''), 'Novo usuário');
+  insert into public.profiles (id, full_name, phone, account_type, preferred_language, acquisition_source, campaign_code)
+  values (
+    new.id, v_name, nullif(new.raw_user_meta_data ->> 'phone',''), v_type,
+    case when new.raw_user_meta_data ->> 'preferred_language' in ('pt','ja','en') then new.raw_user_meta_data ->> 'preferred_language' else 'pt' end,
+    case when new.raw_user_meta_data ->> 'acquisition_source' = 'partner' then 'partner' else 'direct' end,
+    nullif(left(trim(coalesce(new.raw_user_meta_data ->> 'campaign_code','')), 80), '')
+  ) on conflict (id) do nothing;
+  if v_type = 'provider' then
+    insert into public.provider_applications (user_id, business_name, category, city, description, contact_phone)
+    values (new.id,
+      coalesce(nullif(trim(new.raw_user_meta_data ->> 'business_name'), ''), v_name),
+      coalesce(nullif(trim(new.raw_user_meta_data ->> 'category'), ''), 'Outros serviços'),
+      coalesce(nullif(trim(new.raw_user_meta_data ->> 'city'), ''), 'A confirmar'),
+      coalesce(nullif(trim(new.raw_user_meta_data ->> 'description'), ''), 'Descrição será adicionada posteriormente.'),
+      nullif(new.raw_user_meta_data ->> 'phone',''))
+    on conflict (user_id) do nothing;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.handle_new_maisu_user() from public, anon, authenticated;
