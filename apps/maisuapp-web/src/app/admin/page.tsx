@@ -10,7 +10,7 @@ type Application = {
 };
 type Profile = {
   id: string; full_name: string; email: string | null; phone: string | null;
-  account_type: "customer" | "provider"; created_at: string;
+  account_type: "customer" | "provider"; acquisition_source: string; campaign_code: string | null; created_at: string;
 };
 type Audit = {
   id: string; action: string; entity_type: string; entity_id: string | null;
@@ -60,7 +60,7 @@ export default function AdminPage() {
     setAuthorized(true);
     const [appResult, profileResult, auditResult] = await Promise.all([
       supabase.from("provider_applications").select("id,user_id,business_name,category,city,description,contact_phone,status,created_at").order("created_at", { ascending: false }),
-      supabase.from("profiles").select("id,full_name,email,phone,account_type,created_at").order("created_at", { ascending: false }).limit(500),
+      supabase.from("profiles").select("id,full_name,email,phone,account_type,acquisition_source,campaign_code,created_at").order("created_at", { ascending: false }).limit(500),
       supabase.from("admin_audit_logs").select("id,action,entity_type,entity_id,details,created_at").order("created_at", { ascending: false }).limit(12),
     ]);
     if (appResult.error) setError(appResult.error.message);
@@ -116,6 +116,7 @@ export default function AdminPage() {
   const approved = applications.filter(row => row.status === "approved").length;
   const customers = profiles.filter(row => row.account_type === "customer").length;
   const providers = profiles.filter(row => row.account_type === "provider").length;
+  const partnerCustomers = profiles.filter(row => row.account_type === "customer" && row.campaign_code === "partner_shimane_2027").length;
   const filteredApplications = useMemo(() => applications.filter(row =>
     (statusFilter === "all" || row.status === statusFilter) &&
     [row.business_name, row.category, row.city, row.description].join(" ").toLowerCase().includes(search.toLowerCase())
@@ -147,7 +148,7 @@ export default function AdminPage() {
             <article className="admin-kpi"><span>Usuários cadastrados</span><strong>{profiles.length}</strong><small>{customers} clientes · {providers} profissionais</small></article>
             <article className="admin-kpi"><span>Profissionais aprovados</span><strong>{approved}</strong><small>Perfis liberados para publicação</small></article>
             <article className="admin-kpi"><span>Aguardando análise</span><strong>{pending}</strong><small>Solicitações pendentes</small></article>
-            <article className="admin-kpi"><span>Solicitações totais</span><strong>{applications.length}</strong><small>Todos os status</small></article>
+            <article className="admin-kpi"><span>Solicitações totais</span><strong>{applications.length}</strong><small>Todos os status</small></article><article className="admin-kpi"><span>Clientes — parceiro Shimane</span><strong>{partnerCustomers}</strong><small>Cadastros voluntários atribuídos à campanha</small></article>
           </div>
           <div className="admin-overview-grid">
             <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Últimas solicitações</h2><p>Cadastros profissionais recentes</p></div><button onClick={() => setSection("providers")}>Ver todos →</button></div>
@@ -170,7 +171,7 @@ export default function AdminPage() {
           <div className="admin-page-heading"><div><span className="admin-eyebrow">CONTAS E ACESSOS</span><h1>Usuários</h1><p>Diretório de contas cadastradas no MaisuApp.</p></div></div>
           <div className="admin-user-summary"><div><b>{profiles.length}</b><span>Contas listadas</span></div><div><b>{customers}</b><span>Clientes</span></div><div><b>{providers}</b><span>Profissionais</span></div></div>
           <div className="admin-filterbar"><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por nome, e-mail ou telefone..." /></div>
-          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Usuário</th><th>Contato</th><th>Tipo de conta</th><th>Cadastro</th></tr></thead><tbody>{filteredProfiles.map(row => <tr key={row.id}><td><b>{row.full_name}</b><small>{row.id.slice(0,8)}…</small></td><td>{row.email || "—"}<small>{row.phone || "Telefone não informado"}</small></td><td><span className="admin-type-pill">{row.account_type === "provider" ? "Profissional" : "Cliente"}</span></td><td>{new Date(row.created_at).toLocaleDateString("pt-BR")}</td></tr>)}</tbody></table>{filteredProfiles.length === 0 && <div className="admin-empty">Nenhum usuário encontrado.</div>}</div>
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Usuário</th><th>Contato</th><th>Tipo de conta</th><th>Origem</th><th>Cadastro</th></tr></thead><tbody>{filteredProfiles.map(row => <tr key={row.id}><td><b>{row.full_name}</b><small>{row.id.slice(0,8)}…</small></td><td>{row.email || "—"}<small>{row.phone || "Telefone não informado"}</small></td><td><span className="admin-type-pill">{row.account_type === "provider" ? "Profissional" : "Cliente"}</span></td><td>{row.campaign_code === "partner_shimane_2027" ? "Parceiro · Shimane" : "Direto"}</td><td>{new Date(row.created_at).toLocaleDateString("pt-BR")}</td></tr>)}</tbody></table>{filteredProfiles.length === 0 && <div className="admin-empty">Nenhum usuário encontrado.</div>}</div>
           <p className="admin-footnote">A lista mostra até 500 contas mais recentes. Ações de bloqueio, edição e exclusão serão habilitadas após a implementação dos controles de ciclo de vida e auditoria.</p>
         </>}
 
