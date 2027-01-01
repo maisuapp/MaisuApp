@@ -1,44 +1,110 @@
 "use client";
+
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 
 const prefectures = [
-  { code: "all", name: "Toda Chūgoku" }, { code: "31", name: "Tottori" },
-  { code: "32", name: "Shimane" }, { code: "33", name: "Okayama" },
-  { code: "34", name: "Hiroshima" }, { code: "35", name: "Yamaguchi" },
+  { code: "all", pt: "Toda Chūgoku", ja: "中国地方全域" },
+  { code: "31", pt: "Tottori", ja: "鳥取県" },
+  { code: "32", pt: "Shimane", ja: "島根県" },
+  { code: "33", pt: "Okayama", ja: "岡山県" },
+  { code: "34", pt: "Hiroshima", ja: "広島県" },
+  { code: "35", pt: "Yamaguchi", ja: "山口県" },
 ];
+
+const copy = {
+  pt: {
+    explore: "Explorar serviços", how: "Como funciona", professional: "Sou profissional", login: "Entrar", offer: "Oferecer serviços",
+    eyebrow: "CONECTANDO PESSOAS E SERVIÇOS NO JAPÃO", headlineA: "O profissional certo.", headlineB: "Mais perto de você.",
+    intro: "Descubra serviços locais, compare opções e encontre quem pode ajudar — em toda a região de Chūgoku.",
+    searchPlaceholder: "Qual serviço você está procurando?", prefecture: "Selecionar província", search: "Buscar serviços",
+    provinces: "províncias", onePlace: "lugar para encontrar soluções", audience: "Para residentes japoneses e estrangeiros",
+    trustIntro: "UMA NOVA FORMA DE ENCONTRAR AJUDA", near: "Perto de você", nearSub: "Serviços da sua região", clear: "Mais transparência", clearSub: "Informações claras", options: "Mais possibilidades", optionsSub: "Conexões que facilitam",
+    categoryEyebrow: "EXPLORE POR CATEGORIA", categoryTitle: "O que você precisa resolver?", categorySub: "Encontre a categoria certa e comece por aí.", allCategories: "Ver todas as categorias",
+    resultsEyebrow: "DESCOBERTA LOCAL", servicesIn: "Serviços em", catalog: "Catálogo em preparação", catalogSub: "Estamos preparando o catálogo regional com informações empresariais e perfis autorizados.",
+    emptyTitle: "Sua próxima solução começa aqui.", emptySub: "Os perfis serão exibidos após a verificação das informações e das permissões de publicação. Nenhuma empresa é apresentada como verificada sem confirmação.",
+    register: "Quero cadastrar meu serviço", simple: "SIMPLES ASSIM", howTitle: "Uma conexão. Novas possibilidades.", find: "Encontre", findSub: "Busque por serviço, categoria ou região.", know: "Conheça", knowSub: "Confira informações e detalhes do profissional.", connect: "Conecte-se", connectSub: "Entre em contato e combine diretamente.",
+    providerEyebrow: "VOCÊ OFERECE SERVIÇOS?", providerTitle: "Seu trabalho merece ser encontrado.", providerSub: "Apresente seu negócio a novos clientes em toda a região de Chūgoku.", registerInterest: "Tenho interesse em cadastrar",
+    footer: "Conectando pessoas e serviços no Japão.", contact: "Contato", formTitle: "Cadastro de interesse profissional", formSub: "Preencha os dados abaixo. Seu aplicativo de e-mail será aberto com a solicitação pronta para envio.", name: "Nome completo", email: "E-mail", service: "Serviço oferecido", area: "Região de atendimento", message: "Apresente brevemente seu serviço (opcional)", send: "Preparar solicitação por e-mail", close: "Fechar", required: "Preencha nome, e-mail e serviço oferecido.", mailNote: "Este formulário prepara um e-mail; ainda não grava o cadastro em um banco de dados."
+  },
+  ja: {
+    explore: "サービスを探す", how: "利用方法", professional: "事業者の方へ", login: "ログイン", offer: "サービスを掲載する",
+    eyebrow: "日本で人とサービスをつなぐ", headlineA: "あなたにぴったりのプロを。", headlineB: "もっと身近に。",
+    intro: "中国地方の地域サービスを探して、比較して、あなたをサポートする人を見つけましょう。",
+    searchPlaceholder: "お探しのサービスは何ですか？", prefecture: "都道府県を選択", search: "サービスを検索",
+    provinces: "県", onePlace: "つの場所で解決策を探す", audience: "日本人と外国人住民の皆さまへ",
+    trustIntro: "新しいサービスの探し方", near: "身近なサービス", nearSub: "地域の専門家とつながる", clear: "わかりやすい情報", clearSub: "透明性のある情報", options: "広がる可能性", optionsSub: "新しいつながりを",
+    categoryEyebrow: "カテゴリーから探す", categoryTitle: "どんなお困りごとですか？", categorySub: "カテゴリーを選んで、サービスを探しましょう。", allCategories: "すべてのカテゴリーを見る",
+    resultsEyebrow: "地域のサービス", servicesIn: "サービスエリア：", catalog: "掲載準備中", catalogSub: "地域の事業者情報と掲載許可を確認しながら、サービス一覧を準備しています。",
+    emptyTitle: "次の解決策を、ここから。", emptySub: "掲載情報と公開許可の確認後にプロフィールを表示します。確認されていない事業者を、認証済みとして表示することはありません。",
+    register: "サービスの掲載を申し込む", simple: "かんたん3ステップ", howTitle: "つながることで、新しい可能性が生まれる。", find: "探す", findSub: "サービス、カテゴリー、地域から検索。", know: "知る", knowSub: "事業者の情報やサービス内容を確認。", connect: "つながる", connectSub: "事業者に連絡して、直接相談。",
+    providerEyebrow: "サービスを提供していますか？", providerTitle: "あなたの仕事を、必要な人へ。", providerSub: "中国地方の新しいお客様に、あなたのサービスを紹介しましょう。", registerInterest: "掲載に興味があります",
+    footer: "日本で人とサービスをつなぐ。", contact: "お問い合わせ", formTitle: "事業者登録のお問い合わせ", formSub: "以下をご入力ください。メールアプリが開き、送信用の内容が作成されます。", name: "氏名", email: "メールアドレス", service: "提供するサービス", area: "対応地域", message: "サービスの概要（任意）", send: "メールで申し込む", close: "閉じる", required: "氏名、メールアドレス、サービス内容を入力してください。", mailNote: "このフォームはメールを作成します。データベースへの登録機能はまだ接続されていません。"
+  }
+} as const;
+
 const categories = [
-  { icon: "🏠", name: "Casa & reformas", sub: "Manutenção, limpeza e mudanças" },
-  { icon: "🚗", name: "Automotivo", sub: "Mecânica, pneus e shaken" },
-  { icon: "🗣️", name: "Idiomas & apoio", sub: "Tradução e interpretação" },
-  { icon: "💻", name: "Tecnologia", sub: "Computadores e suporte digital" },
-  { icon: "📚", name: "Aulas & cursos", sub: "Aprendizado e desenvolvimento" },
-  { icon: "✨", name: "Outros serviços", sub: "Profissionais da sua região" },
+  { icon: "🏠", pt: "Casa & reformas", ja: "住まい・リフォーム", subPt: "Manutenção, limpeza e mudanças", subJa: "修理、清掃、引っ越し" },
+  { icon: "🚗", pt: "Automotivo", ja: "自動車", subPt: "Mecânica, pneus e shaken", subJa: "整備、タイヤ、車検" },
+  { icon: "🗣️", pt: "Idiomas & apoio", ja: "言語・生活サポート", subPt: "Tradução e interpretação", subJa: "翻訳・通訳" },
+  { icon: "💻", pt: "Tecnologia", ja: "テクノロジー", subPt: "Computadores e suporte digital", subJa: "パソコン・デジタルサポート" },
+  { icon: "📚", pt: "Aulas & cursos", ja: "レッスン・講座", subPt: "Aprendizado e desenvolvimento", subJa: "学習・スキルアップ" },
+  { icon: "✨", pt: "Outros serviços", ja: "その他のサービス", subPt: "Profissionais da sua região", subJa: "地域の専門家" },
 ];
 
 export default function Home() {
   const [region, setRegion] = useState("all");
   const [query, setQuery] = useState("");
   const [language, setLanguage] = useState<"pt" | "ja">("pt");
-  const selectedRegion = useMemo(() => prefectures.find((p) => p.code === region)?.name ?? "Toda Chūgoku", [region]);
+  const [showRegistration, setShowRegistration] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [service, setService] = useState("");
+  const [area, setArea] = useState("32");
+  const [message, setMessage] = useState("");
+  const [formError, setFormError] = useState("");
+  const t = copy[language];
+  const selectedRegion = useMemo(() => {
+    const p = prefectures.find((item) => item.code === region);
+    return p ? p[language] : prefectures[0][language];
+  }, [region, language]);
+
+  function submitRegistration(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!name.trim() || !email.trim() || !service.trim()) {
+      setFormError(t.required);
+      return;
+    }
+    const subject = language === "ja" ? "MaisuApp 事業者掲載申請" : "Cadastro de profissional - MaisuApp";
+    const body = [
+      `${t.name}: ${name}`,
+      `${t.email}: ${email}`,
+      `${t.service}: ${service}`,
+      `${t.area}: ${prefectures.find((p) => p.code === area)?.[language] ?? area}`,
+      `${t.message}: ${message}`,
+    ].join("\\n");
+    window.location.href = `mailto:hello@maisuapp.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
   return <main>
     <header className="topbar">
       <Link className="brand" href="/" aria-label="MaisuApp início"><span className="brand-mark">M</span><span>maisu<span className="brand-light">app</span></span></Link>
-      <nav className="nav-links" aria-label="Navegação principal"><a href="#categorias">Explorar serviços</a><a href="#como-funciona">Como funciona</a><a href="#profissionais">Sou profissional</a></nav>
-      <div className="top-actions"><button className="language" onClick={() => setLanguage(language === "pt" ? "ja" : "pt")}>{language === "pt" ? "PT" : "日本語"} <span>⌄</span></button><a className="login-link" href="#profissionais">Entrar</a><a className="button button-dark button-small" href="#profissionais">Oferecer serviços <span>↗</span></a></div>
+      <nav className="nav-links" aria-label="Navegação principal"><a href="#categorias">{t.explore}</a><a href="#como-funciona">{t.how}</a><a href="#profissionais">{t.professional}</a></nav>
+      <div className="top-actions"><button className="language" type="button" onClick={() => setLanguage(language === "pt" ? "ja" : "pt")} aria-label="Alternar idioma">{language === "pt" ? "PT" : "日本語"} <span>⌄</span></button><a className="login-link" href="#profissionais">{t.login}</a><button className="button button-dark button-small" type="button" onClick={() => setShowRegistration(true)}>{t.offer} <span>↗</span></button></div>
     </header>
     <section className="hero"><div className="hero-orb orb-one" /><div className="hero-orb orb-two" /><div className="hero-inner">
-      <div className="eyebrow"><span className="eyebrow-dot" /> CONECTANDO PESSOAS E SERVIÇOS NO JAPÃO</div>
-      <h1>O profissional certo.<br /><em>Mais perto de você.</em></h1>
-      <p className="hero-copy">Descubra serviços locais, compare opções e encontre quem pode ajudar — em toda a região de Chūgoku.</p>
-      <div className="search-panel"><div className="search-input-wrap"><span className="search-icon">⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Qual serviço você está procurando?" aria-label="Buscar serviço" /></div><div className="search-divider" /><label className="region-select"><span className="pin">⌖</span><select value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Selecionar província">{prefectures.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}</select></label><a className="button button-accent search-button" href="#resultados">Buscar serviços <span>→</span></a></div>
-      <div className="hero-meta"><span><b>5</b> províncias</span><i /><span><b>1</b> lugar para encontrar soluções</span><span className="hero-note">Para residentes japoneses e estrangeiros</span></div>
+      <div className="eyebrow"><span className="eyebrow-dot" /> {t.eyebrow}</div>
+      <h1>{t.headlineA}<br /><em>{t.headlineB}</em></h1>
+      <p className="hero-copy">{t.intro}</p>
+      <div className="search-panel"><div className="search-input-wrap"><span className="search-icon">⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.searchPlaceholder} aria-label={t.searchPlaceholder} /></div><div className="search-divider" /><label className="region-select"><span className="pin">⌖</span><select value={region} onChange={(e) => setRegion(e.target.value)} aria-label={t.prefecture}>{prefectures.map((p) => <option key={p.code} value={p.code}>{p[language]}</option>)}</select></label><a className="button button-accent search-button" href="#resultados">{t.search} <span>→</span></a></div>
+      <div className="hero-meta"><span><b>5</b> {t.provinces}</span><i /><span><b>1</b> {t.onePlace}</span><span className="hero-note">{t.audience}</span></div>
     </div><div className="hero-stamp"><span>LOCAL</span><b>つながる</b><span>TOGETHER</span></div></section>
-    <section className="trust-strip"><div className="trust-inner"><div className="trust-intro">UMA NOVA FORMA DE ENCONTRAR AJUDA</div><div className="trust-item"><span className="trust-icon">⌖</span><span><b>Perto de você</b><small>Serviços da sua região</small></span></div><div className="trust-item"><span className="trust-icon">◎</span><span><b>Mais transparência</b><small>Informações claras</small></span></div><div className="trust-item"><span className="trust-icon">↗</span><span><b>Mais possibilidades</b><small>Conexões que facilitam</small></span></div></div></section>
-    <section className="section categories-section" id="categorias"><div className="section-heading"><div><div className="eyebrow eyebrow-muted">EXPLORE POR CATEGORIA</div><h2>O que você precisa resolver?</h2><p>Encontre a categoria certa e comece por aí.</p></div><a className="text-link" href="#resultados">Ver todas as categorias <span>→</span></a></div><div className="category-grid">{categories.map((c, i) => <a className="category-card" href="#resultados" key={c.name} onClick={() => setQuery(c.name)}><span className={"category-icon category-" + i}>{c.icon}</span><span className="category-title">{c.name}</span><span className="category-sub">{c.sub}</span><span className="category-arrow">↗</span></a>)}</div></section>
-    <section className="results-section" id="resultados"><div className="section results-inner" id="profissionais"><div className="section-heading"><div><div className="eyebrow eyebrow-muted">DESCOBERTA LOCAL</div><h2>Serviços em {selectedRegion}</h2><p>Estamos preparando o catálogo regional com informações empresariais e perfis autorizados.</p></div><span className="coming-pill"><span /> Catálogo em preparação</span></div><div className="empty-state"><div className="empty-illustration"><span>⌕</span><i /><b /></div><h3>{query ? `Estamos preparando resultados para “${query}”.` : "Sua próxima solução começa aqui."}</h3><p>Os perfis serão exibidos após a verificação das informações e das permissões de publicação. Nenhuma empresa é apresentada como verificada sem confirmação.</p><a className="button button-dark" href="mailto:hello@maisuapp.com?subject=Cadastro%20de%20profissional">Quero cadastrar meu serviço <span>↗</span></a></div></div></section>
-    <section className="how-section" id="como-funciona"><div className="section"><div className="eyebrow eyebrow-muted">SIMPLES ASSIM</div><h2>Uma conexão. Novas possibilidades.</h2><div className="steps-grid"><div className="step"><span>01</span><div className="step-icon">⌕</div><h3>Encontre</h3><p>Busque por serviço, categoria ou região.</p></div><div className="step"><span>02</span><div className="step-icon">◎</div><h3>Conheça</h3><p>Confira informações e detalhes do profissional.</p></div><div className="step"><span>03</span><div className="step-icon">↗</div><h3>Conecte-se</h3><p>Entre em contato e combine diretamente.</p></div></div></div></section>
-    <section className="provider-cta"><div className="provider-cta-inner"><div><div className="eyebrow">VOCÊ OFERECE SERVIÇOS?</div><h2>Seu trabalho merece<br />ser encontrado.</h2><p>Apresente seu negócio a novos clientes em toda a região de Chūgoku.</p></div><a className="button button-white" href="mailto:hello@maisuapp.com?subject=Cadastro%20de%20profissional">Tenho interesse em cadastrar <span>↗</span></a><div className="cta-decoration">つながる</div></div></section>
-    <footer className="footer"><Link className="brand brand-footer" href="/"><span className="brand-mark">M</span><span>maisu<span className="brand-light">app</span></span></Link><span>Conectando pessoas e serviços no Japão.</span><div><a href="#como-funciona">Como funciona</a><a href="mailto:hello@maisuapp.com">Contato</a><span>© 2027 MaisuApp</span></div></footer>
+    <section className="trust-strip"><div className="trust-inner"><div className="trust-intro">{t.trustIntro}</div><div className="trust-item"><span className="trust-icon">⌖</span><span><b>{t.near}</b><small>{t.nearSub}</small></span></div><div className="trust-item"><span className="trust-icon">◎</span><span><b>{t.clear}</b><small>{t.clearSub}</small></span></div><div className="trust-item"><span className="trust-icon">↗</span><span><b>{t.options}</b><small>{t.optionsSub}</small></span></div></div></section>
+    <section className="section categories-section" id="categorias"><div className="section-heading"><div><div className="eyebrow eyebrow-muted">{t.categoryEyebrow}</div><h2>{t.categoryTitle}</h2><p>{t.categorySub}</p></div><a className="text-link" href="#resultados">{t.allCategories} <span>→</span></a></div><div className="category-grid">{categories.map((c, i) => <a className="category-card" href="#resultados" key={c.pt} onClick={() => setQuery(language === "pt" ? c.pt : c.ja)}><span className={"category-icon category-" + i}>{c.icon}</span><span className="category-title">{language === "pt" ? c.pt : c.ja}</span><span className="category-sub">{language === "pt" ? c.subPt : c.subJa}</span><span className="category-arrow">↗</span></a>)}</div></section>
+    <section className="results-section" id="resultados"><div className="section results-inner" id="profissionais"><div className="section-heading"><div><div className="eyebrow eyebrow-muted">{t.resultsEyebrow}</div><h2>{t.servicesIn} {selectedRegion}</h2><p>{t.catalogSub}</p></div><span className="coming-pill"><span /> {t.catalog}</span></div><div className="empty-state"><div className="empty-illustration"><span>⌕</span><i /><b /></div><h3>{query ? (language === "pt" ? `Estamos preparando resultados para “${query}”.` : `「${query}」の検索結果を準備しています。`) : t.emptyTitle}</h3><p>{t.emptySub}</p><button className="button button-dark" type="button" onClick={() => setShowRegistration(true)}>{t.register} <span>↗</span></button></div></div></section>
+    <section className="how-section" id="como-funciona"><div className="section"><div className="eyebrow eyebrow-muted">{t.simple}</div><h2>{t.howTitle}</h2><div className="steps-grid"><div className="step"><span>01</span><div className="step-icon">⌕</div><h3>{t.find}</h3><p>{t.findSub}</p></div><div className="step"><span>02</span><div className="step-icon">◎</div><h3>{t.know}</h3><p>{t.knowSub}</p></div><div className="step"><span>03</span><div className="step-icon">↗</div><h3>{t.connect}</h3><p>{t.connectSub}</p></div></div></div></section>
+    <section className="provider-cta"><div className="provider-cta-inner"><div><div className="eyebrow">{t.providerEyebrow}</div><h2>{t.providerTitle}</h2><p>{t.providerSub}</p></div><button className="button button-white" type="button" onClick={() => setShowRegistration(true)}>{t.registerInterest} <span>↗</span></button><div className="cta-decoration">つながる</div></div></section>
+    <footer className="footer"><Link className="brand brand-footer" href="/"><span className="brand-mark">M</span><span>maisu<span className="brand-light">app</span></span></Link><span>{t.footer}</span><div><a href="#como-funciona">{t.how}</a><a href="mailto:hello@maisuapp.com">{t.contact}</a><span>© 2027 MaisuApp</span></div></footer>
+    {showRegistration && <div className="registration-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowRegistration(false); }}><section className="registration-modal" role="dialog" aria-modal="true" aria-labelledby="registration-title"><button className="registration-close" type="button" onClick={() => setShowRegistration(false)} aria-label={t.close}>×</button><div className="eyebrow eyebrow-muted">{t.professional}</div><h2 id="registration-title">{t.formTitle}</h2><p>{t.formSub}</p><form onSubmit={submitRegistration}><label>{t.name} *<input value={name} onChange={(e) => setName(e.target.value)} required /></label><label>{t.email} *<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label><label>{t.service} *<input value={service} onChange={(e) => setService(e.target.value)} required /></label><label>{t.area}<select value={area} onChange={(e) => setArea(e.target.value)}>{prefectures.filter((p) => p.code !== "all").map((p) => <option key={p.code} value={p.code}>{p[language]}</option>)}</select></label><label>{t.message}<textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={3} /></label>{formError && <p className="form-error" role="alert">{formError}</p>}<button className="button button-dark registration-submit" type="submit">{t.send} <span>↗</span></button><small className="form-note">{t.mailNote}</small></form></section></div>}
   </main>;
 }
