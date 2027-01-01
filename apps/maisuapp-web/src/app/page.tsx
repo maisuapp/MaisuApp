@@ -86,7 +86,7 @@ export default function Home() {
       setCampaignCode(ref);
       setAccountType("customer");
     }
-    if (new URLSearchParams(window.location.search).get("admin_login") === "1") {
+    if (new URLSearchParams(window.location.search).get("admin_login") === "1" || new URLSearchParams(window.location.search).get("provider_login") === "1") {
       setAuthMode("login");
       setShowRegistration(true);
     }
@@ -133,6 +133,10 @@ export default function Home() {
           window.location.assign("/admin");
           return;
         }
+        if (data.user?.user_metadata?.account_type === "provider") {
+          window.location.assign("/profissional");
+          return;
+        }
         setAuthNotice(language === "ja" ? "ログインしました。" : "Login realizado com sucesso.");
       } else {
         const metadata = {
@@ -177,7 +181,7 @@ export default function Home() {
     <header className="topbar">
       <Link className="brand" href="/" aria-label="MaisuApp"><img className="brand-symbol" src="/brand/maisuapp-icon.png" alt="" /><img className="brand-wordmark" src="/brand/maisuapp-wordmark.png" alt="MaisuApp" /></Link>
       <nav className="nav-links" aria-label="Navegação principal"><a href="#categorias">{t.explore}</a><a href="#como-funciona">{t.how}</a><a href="#profissionais">{t.professional}</a></nav>
-      <div className="top-actions"><button className="language" type="button" onClick={() => setLanguage(language === "pt" ? "ja" : "pt")} aria-label="Alternar idioma">{language === "pt" ? "PT" : "日本語"} <span>⌄</span></button><button className="login-link" type="button" onClick={() => { if (currentUser?.app_metadata?.role === "admin") { window.location.assign("/admin"); return; } setAuthMode("login"); setShowRegistration(true); }}>{currentUser?.app_metadata?.role === "admin" ? (language === "ja" ? "管理パネル" : "Painel Admin") : currentUser ? (language === "ja" ? "マイページ" : "Minha conta") : t.login}</button><button className="button button-dark button-small" type="button" onClick={() => { setAuthMode("signup"); setAccountType("provider"); setShowRegistration(true); }}>{t.offer} <span>↗</span></button></div>
+      <div className="top-actions"><button className="language" type="button" onClick={() => setLanguage(language === "pt" ? "ja" : "pt")} aria-label="Alternar idioma">{language === "pt" ? "PT" : "日本語"} <span>⌄</span></button><button className="login-link" type="button" onClick={() => { if (currentUser?.app_metadata?.role === "admin") { window.location.assign("/admin"); return; } if (currentUser && (providerStatus !== null || currentUser.user_metadata?.account_type === "provider")) { window.location.assign("/profissional"); return; } setAuthMode("login"); setShowRegistration(true); }}>{currentUser?.app_metadata?.role === "admin" ? (language === "ja" ? "管理パネル" : "Painel Admin") : currentUser && (providerStatus !== null || currentUser.user_metadata?.account_type === "provider") ? (language === "ja" ? "事業者ページ" : "Área profissional") : currentUser ? (language === "ja" ? "マイページ" : "Minha conta") : t.login}</button><button className="button button-dark button-small" type="button" onClick={() => { if (currentUser && (providerStatus !== null || currentUser.user_metadata?.account_type === "provider")) { window.location.assign("/profissional"); return; } setAuthMode("signup"); setAccountType("provider"); setShowRegistration(true); }}>{t.offer} <span>↗</span></button></div>
     </header>
     <section className="hero"><div className="hero-orb orb-one" /><div className="hero-orb orb-two" /><div className="hero-inner">
       <div className="eyebrow"><span className="eyebrow-dot" /> {t.eyebrow}</div>
