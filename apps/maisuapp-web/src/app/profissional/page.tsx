@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { User } from "@supabase/supabase-js";
 
 type Service = {
   id: string;
@@ -69,7 +70,7 @@ const blankForm = {
 
 export default function ProviderDashboard() {
   const [language, setLanguage] = useState<"pt" | "ja">("pt");
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [applicationStatus, setApplicationStatus] = useState<string | null>(null);
   const [businessName, setBusinessName] = useState("");
   const [services, setServices] = useState<Service[]>([]);
@@ -219,7 +220,7 @@ export default function ProviderDashboard() {
     <section className="provider-content">
       <div className="provider-heading">
         <div><span className="provider-eyebrow">{t.eyebrow}</span><h1>{t.title}</h1><p>{t.intro}</p></div>
-        <button className="provider-add-button" type="button" onClick={startNew}>＋ {t.add}</button>
+        <button className="provider-add-button" type="button" onClick={startNew} disabled={applicationStatus !== "approved"}>＋ {t.add}</button>
       </div>
       <div className="provider-summary">
         <article><span>{t.count}</span><strong>{counts.total}</strong></article>
@@ -245,7 +246,7 @@ export default function ProviderDashboard() {
         </section>}
         <section className="provider-list-section">
           <div className="provider-list-heading"><div><span>{t.eyebrow}</span><h2>{t.title}</h2></div><small>{t.statusHint}</small></div>
-          {services.length === 0 ? <div className="provider-empty"><div>✦</div><h3>{t.empty}</h3><p>{t.emptySub}</p><button type="button" className="provider-add-button" onClick={startNew}>＋ {t.add}</button></div> :
+          {services.length === 0 ? <div className="provider-empty"><div>✦</div><h3>{t.empty}</h3><p>{t.emptySub}</p><button type="button" className="provider-add-button" onClick={startNew} disabled={applicationStatus !== "approved"}>＋ {t.add}</button></div> :
             <div className="provider-service-list">{services.map(service => <article className="provider-service-card" key={service.id}>
               <div className="provider-service-top"><div><span className="provider-service-category">{service.category}</span><h3>{service.service_name}</h3><p>{service.service_area} · {service.delivery_mode === "remote" ? t.remote : service.delivery_mode === "both" ? t.both : t.onsite}</p></div>
                 <div className="provider-service-badges"><span className={"provider-status status-" + service.status}>{t[service.status]}</span><span className={"provider-active " + (service.is_active ? "is-active" : "is-inactive")}>{service.is_active ? t.active : t.inactive}</span></div>
