@@ -75,6 +75,7 @@ export default function Home() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [providerStatus, setProviderStatus] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("");
+  const [profileAccountType, setProfileAccountType] = useState<"customer" | "provider" | null>(null);
   const supabase = useMemo(() => createClient(), []);
 
   const [name, setName] = useState("");
@@ -104,7 +105,7 @@ export default function Home() {
       if (!active) return;
       setCurrentUser(session?.user ?? null);
       if (session?.user) void loadAccount(session.user.id);
-      else { setProviderStatus(null); setProfileName(""); }
+      else { setProviderStatus(null); setProfileName(""); setProfileAccountType(null); }
     });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [supabase]);
@@ -112,10 +113,11 @@ export default function Home() {
   async function loadAccount(userId: string) {
     if (!supabase) return;
     const [{ data: profile }, { data: application }] = await Promise.all([
-      supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
+      supabase.from("profiles").select("full_name,account_type").eq("id", userId).maybeSingle(),
       supabase.from("provider_applications").select("status").eq("user_id", userId).maybeSingle(),
     ]);
     setProfileName(profile?.full_name ?? "");
+    setProfileAccountType(profile?.account_type === "provider" ? "provider" : "customer");
     setProviderStatus(application?.status ?? null);
   }
 
@@ -177,7 +179,7 @@ export default function Home() {
     <header className="topbar">
       <Link className="brand" href="/" aria-label="MaisuApp"><img className="brand-symbol" src="/brand/maisuapp-icon.png" alt="" /><img className="brand-wordmark" src="/brand/maisuapp-wordmark.png" alt="MaisuApp" /></Link>
       <nav className="nav-links" aria-label="Navegação principal"><a href="#categorias">{t.explore}</a><a href="#como-funciona">{t.how}</a><a href="#profissionais">{t.professional}</a></nav>
-      <div className="top-actions"><button className="language" type="button" onClick={() => setLanguage(language === "pt" ? "ja" : "pt")} aria-label="Alternar idioma">{language === "pt" ? "PT" : "日本語"} <span>⌄</span></button><button className="login-link" type="button" onClick={() => { if (currentUser?.app_metadata?.role === "admin") { window.location.assign("/admin"); return; } setAuthMode("login"); setShowRegistration(true); }}>{currentUser?.app_metadata?.role === "admin" ? (language === "ja" ? "管理パネル" : "Painel Admin") : currentUser ? (language === "ja" ? "マイページ" : "Minha conta") : t.login}</button><button className="button button-dark button-small" type="button" onClick={() => { setAuthMode("signup"); setAccountType("provider"); setShowRegistration(true); }}>{t.offer} <span>↗</span></button></div>
+      <div className="top-actions"><button className="language" type="button" onClick={() => setLanguage(language === "pt" ? "ja" : "pt")} aria-label="Alternar idioma">{language === "pt" ? "PT" : "日本語"} <span>⌄</span></button><button className="login-link" type="button" onClick={() => { if (currentUser?.app_metadata?.role === "admin") { window.location.assign("/admin"); return; } if (currentUser && profileAccountType === "provider") { window.location.assign("/professional"); return; } setAuthMode("login"); setShowRegistration(true); }}>{currentUser?.app_metadata?.role === "admin" ? (language === "ja" ? "管理パネル" : "Painel Admin") : currentUser && profileAccountType === "provider" ? (language === "ja" ? "事業者パネル" : "Painel profissional") : currentUser ? (language === "ja" ? "マイページ" : "Minha conta") : t.login}</button><button className="button button-dark button-small" type="button" onClick={() => { setAuthMode("signup"); setAccountType("provider"); setShowRegistration(true); }}>{t.offer} <span>↗</span></button></div>
     </header>
     <section className="hero"><div className="hero-orb orb-one" /><div className="hero-orb orb-two" /><div className="hero-inner">
       <div className="eyebrow"><span className="eyebrow-dot" /> {t.eyebrow}</div>
