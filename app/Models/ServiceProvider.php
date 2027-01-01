@@ -30,6 +30,13 @@ class ServiceProvider extends Model
         'user_id',
         'name',
         'business_name',
+        'corporate_number',
+        'catalog_status',
+        'source_license_code',
+        'source_terms_url',
+        'source_record_url',
+        'source_collected_at',
+        'public_listing_approved_at',
         'category_id',
         'prefecture_code',
         'city',
@@ -78,6 +85,8 @@ class ServiceProvider extends Model
         'reputation_score' => 'float',
         'last_verified_at' => 'datetime',
         'cooling_period_until' => 'datetime',
+        'source_collected_at' => 'datetime',
+        'public_listing_approved_at' => 'datetime',
     ];
 
     /**

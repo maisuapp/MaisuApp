@@ -58,4 +58,7 @@ return [
     'google_translate' => [
         'key' => env('GOOGLE_TRANSLATE_KEY'),
     ],
+    'gbizinfo' => [
+        'api_token' => env('GBIZINFO_API_TOKEN'),
+    ],
 ];

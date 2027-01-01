@@ -19,6 +19,7 @@ use App\Http\Controllers\PublicMarketplaceController;
 Route::get('/health', [PublicMarketplaceController::class, 'health']);
 Route::get('/firebase-web-config', [PublicMarketplaceController::class, 'firebaseWebConfig']);
 Route::get('/professionals', [PublicMarketplaceController::class, 'professionals']);
+Route::get('/catalog', [PublicMarketplaceController::class, 'catalog']);
 Route::post('/service-requests', [PublicMarketplaceController::class, 'storeRequest']);
 Route::get('/service-requests', [PublicMarketplaceController::class, 'requestHistory']);
 Route::post('/provider-signups', [PublicMarketplaceController::class, 'storeProviderSignup']);

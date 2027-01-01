@@ -6,7 +6,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check ../public/webapp/app.js && node --check ../public/webapp/admin.js && node --check ../public/firebase-messaging-sw.js",
+    "check": "node --check server.js && node --check ../public/webapp/app.js && node --check ../public/webapp/bot-widget.js && node --check ../public/webapp/admin.js && node --check ../public/firebase-messaging-sw.js",
     "test": "node --test"
   }
 }

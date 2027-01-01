@@ -49,6 +49,85 @@ class PublicMarketplaceController extends Controller
         return response()->json($config);
     }
 
+    /**
+     * Public discovery catalog. Only records explicitly approved for publication are exposed.
+     * Unclaimed profiles are allowed, but are labelled as such and never presented as verified.
+     */
+    public function catalog(Request $request)
+    {
+        $data = $request->validate([
+            'prefecture' => 'nullable|in:31,32,33,34,35',
+            'city' => 'nullable|string|max:100',
+            'category_id' => 'nullable|integer|min:1',
+            'q' => 'nullable|string|max:100',
+        ]);
+
+        $query = ServiceProvider::query()
+            ->where('status', 'active')
+            ->where('catalog_status', 'published')
+            ->whereNotNull('public_listing_approved_at')
+            ->whereIn('prefecture_code', ['31', '32', '33', '34', '35'])
+            ->whereNotNull('business_name')
+            ->whereNotNull('category_id')
+            ->where(function ($sub) {
+                $sub->whereNull('cooling_period_until')
+                    ->orWhere('cooling_period_until', '<=', now());
+            });
+
+        if (!empty($data['prefecture'])) {
+            $query->where('prefecture_code', $data['prefecture']);
+        }
+        if (!empty($data['city'])) {
+            $query->where('city', 'LIKE', '%' . $data['city'] . '%');
+        }
+        if (!empty($data['category_id'])) {
+            $query->where('category_id', (int) $data['category_id']);
+        }
+        if (!empty($data['q'])) {
+            $term = trim($data['q']);
+            $query->where(function ($sub) use ($term) {
+                $sub->where('business_name', 'LIKE', '%' . $term . '%')
+                    ->orWhere('city', 'LIKE', '%' . $term . '%');
+            });
+        }
+
+        $rows = $query->orderByDesc('quality_score')->paginate(20, [
+            'id', 'business_name', 'category_id', 'prefecture_code', 'city',
+            'website', 'claim_status', 'verification_level', 'source_name',
+            'source_record_url', 'source_collected_at', 'public_listing_approved_at',
+        ]);
+
+        $rows->getCollection()->transform(function ($provider) {
+            return [
+                'id' => $provider->id,
+                'business_name' => $provider->business_name,
+                'category_id' => $provider->category_id,
+                'prefecture_code' => $provider->prefecture_code,
+                'city' => $provider->city,
+                'website' => $provider->website,
+                'claim_status' => $provider->claim_status,
+                'claim_label' => $provider->claim_status === 'claimed'
+                    ? 'Perfil reivindicado'
+                    : 'Perfil não reivindicado',
+                'verification_level' => $provider->verification_level,
+                'verification_label' => $provider->verification_level === 'verified_identity'
+                    ? 'Identidade verificada'
+                    : ($provider->verification_level === 'verified_social'
+                        ? 'Canal de contato confirmado'
+                        : 'Ainda não verificado'),
+                'source' => $provider->source_name,
+                'source_record_url' => $provider->source_record_url,
+                'source_collected_at' => $provider->source_collected_at,
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'region' => 'Chugoku',
+            'data' => $rows,
+        ]);
+    }
+
     public function professionals(Request $request)
     {
         $query = ServiceProvider::query()

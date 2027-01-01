@@ -11,6 +11,38 @@ class PublicMarketplaceControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_catalog_can_show_approved_unclaimed_business_profiles_without_private_contacts(): void
+    {
+        ServiceProvider::create([
+            'identity_hash' => hash('sha256', 'gbizinfo-catalog-candidate'),
+            'business_name' => 'Chugoku Test Business',
+            'corporate_number' => '1234567890123',
+            'category_id' => 10,
+            'prefecture_code' => '32',
+            'city' => 'Izumo',
+            'source_name' => 'gbizinfo',
+            'source_ref_id' => '1234567890123',
+            'source_license_code' => 'gbizinfo_api_or_download_terms',
+            'source_terms_url' => 'https://example.test/terms',
+            'source_record_url' => 'https://example.test/record',
+            'source_collected_at' => now(),
+            'public_listing_approved_at' => now(),
+            'catalog_status' => 'published',
+            'claim_status' => 'unclaimed',
+            'verification_level' => 'scraped_only',
+            'status' => 'active',
+        ]);
+
+        $this->getJson('/api/catalog?prefecture=32&city=Izumo')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.data.0.business_name', 'Chugoku Test Business')
+            ->assertJsonPath('data.data.0.claim_label', 'Perfil não reivindicado')
+            ->assertJsonPath('data.data.0.verification_label', 'Ainda não verificado')
+            ->assertDontSee('contact_phone')
+            ->assertDontSee('contact_email');
+    }
+
     public function test_service_request_is_saved_and_history_is_session_isolated(): void
     {
         $sessionId = (string) Str::uuid();

@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const http = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -29,7 +30,7 @@ test('local MVP protects data and keeps unverified signups out of the public dir
     const home = await fetch(base + '/', { headers: { Connection: 'close' } });
     assert.equal(home.status, 200);
     assert.match(await home.text(), /Conectando pessoas e serviços no Japão/);
-    for (const asset of ['/app.js', '/style.css', '/assets/images/maisuapp-icon.png', '/assets/images/maisuapp-logo.png']) {
+    for (const asset of ['/app.js', '/bot-widget.js', '/style.css', '/assets/images/maisuapp-icon.png', '/assets/images/maisuapp-logo.png']) {
       assert.equal((await fetch(base + asset, { headers: { Connection: 'close' } })).status, 200, asset);
     }
 
@@ -85,6 +86,43 @@ test('local MVP protects data and keeps unverified signups out of the public dir
     assert.equal((await call('/api/ai/translate', 'POST', { text: 'Bom dia' })).response.status, 200);
     assert.equal((await call('/api/ai/translate', 'POST', { text: 'Tradução não cadastrada' })).response.status, 503);
     assert.equal((await call('/api/stripe/process-payment', 'POST', { card_number: '4242424242424242' })).response.status, 501);
+    assert.equal((await call('/api/bot/message', 'POST', { message: 'Oi' })).response.status, 503);
+    assert.equal((await call('/api/bot/orders/confirm', 'POST', { service_category: 'TI', description: 'Teste', privacy_consent: true })).response.status, 503);
+
+    const mockUpstream = http.createServer(async (req, res) => {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+      res.writeHead(req.url === '/api/bot/orders/confirm' ? 201 : 200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        ok: true,
+        path: req.url,
+        reply: 'Mock reply: ' + (parsed.message || ''),
+        conversation_id: 'conv-mock-1',
+        mode: 'fallback'
+      }));
+    });
+    await new Promise(resolve => mockUpstream.listen(0, '127.0.0.1', resolve));
+    const prevUpstream = process.env.LARAVEL_API_BASE_URL;
+    process.env.LARAVEL_API_BASE_URL = 'http://127.0.0.1:' + mockUpstream.address().port;
+    try {
+      const botRes = await call('/api/bot/message', 'POST', { message: 'Preciso de tradutor em Nagoya', target_lang: 'ja' });
+      assert.equal(botRes.response.status, 200);
+      assert.equal(botRes.data.path, '/api/bot/message');
+      assert.equal(botRes.data.conversation_id, 'conv-mock-1');
+
+      const confirmRes = await call('/api/bot/orders/confirm', 'POST', {
+        service_category: 'Tradução', description: 'Acompanhamento em prefeitura.', privacy_consent: true
+      });
+      assert.equal(confirmRes.response.status, 201);
+      assert.equal(confirmRes.data.path, '/api/bot/orders/confirm');
+    } finally {
+      if (prevUpstream === undefined) delete process.env.LARAVEL_API_BASE_URL;
+      else process.env.LARAVEL_API_BASE_URL = prevUpstream;
+      mockUpstream.closeAllConnections();
+      await new Promise(resolve => mockUpstream.close(resolve));
+    }
+
     assert.equal((await fetch(base + '/admin.html', { headers: { Connection: 'close' } })).status, 200);
   } finally {
     server.closeAllConnections();

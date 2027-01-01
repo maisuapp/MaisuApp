@@ -451,12 +451,21 @@ async function handleApi(req, res, pathname, searchParams) {
     return sendJson(res, 501, { status: 0, payment_status: 'not_configured', message: 'Pagamentos desativados. Nenhum valor foi cobrado. Não envie dados de cartão.' });
   }
 
-  if (pathname === '/api/bot/message' && req.method === 'POST') {
+  if ((pathname === '/api/bot/message' || pathname === '/api/bot/orders/confirm') && req.method === 'POST') {
+    const isConfirm = pathname === '/api/bot/orders/confirm';
+    if (isRateLimited(req, pathname, isConfirm ? 5 : 10, 60_000)) {
+      return sendJson(res, 429, { status: 0, message: 'Muitas mensagens seguidas. Aguarde um instante e tente novamente.' });
+    }
     const upstreamBase = normalize(process.env.LARAVEL_API_BASE_URL, 300);
-    if (!upstreamBase) return sendJson(res, 503, { status: 0, message: 'Atendimento inteligente ainda não configurado.' });
+    let parsedUpstream;
+    try { parsedUpstream = upstreamBase ? new URL(upstreamBase) : null; } catch { parsedUpstream = null; }
+    if (!parsedUpstream || !['http:', 'https:'].includes(parsedUpstream.protocol)) {
+      return sendJson(res, 503, { status: 0, message: 'Atendimento inteligente ainda não configurado.' });
+    }
     const body = await readBody(req);
     try {
-      const upstream = await fetch(upstreamBase.replace(/\/$/, '') + pathname, {
+      const targetUrl = new URL(pathname.replace(/^\//, ''), parsedUpstream.href.replace(/\/?$/, '/'));
+      const upstream = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(body),
