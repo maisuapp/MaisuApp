@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import type { User } from "@supabase/supabase-js";
 
 const prefectures = [
   { code: "all", pt: "Toda Chūgoku", ja: "中国地方全域" },
@@ -57,6 +59,22 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [language, setLanguage] = useState<"pt" | "ja">("pt");
   const [showRegistration, setShowRegistration] = useState(false);
+  const [authMode, setAuthMode] = useState<"signup" | "login">("signup");
+  const [accountType, setAccountType] = useState<"customer" | "provider">("provider");
+  const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [category, setCategory] = useState("Casa & reformas");
+  const [city, setCity] = useState("Izumo");
+  const [description, setDescription] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authNotice, setAuthNotice] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [providerStatus, setProviderStatus] = useState<string | null>(null);
+  const [profileName, setProfileName] = useState("");
+  const supabase = useMemo(() => createClient(), []);
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [service, setService] = useState("");
@@ -64,6 +82,75 @@ export default function Home() {
   const [message, setMessage] = useState("");
   const [formError, setFormError] = useState("");
   const t = copy[language];
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    supabase.auth.getUser().then(async ({ data }) => {
+      if (!active) return;
+      setCurrentUser(data.user);
+      if (data.user) await loadAccount(data.user.id);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      setCurrentUser(session?.user ?? null);
+      if (session?.user) void loadAccount(session.user.id);
+      else { setProviderStatus(null); setProfileName(""); }
+    });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, [supabase]);
+
+  async function loadAccount(userId: string) {
+    if (!supabase) return;
+    const [{ data: profile }, { data: application }] = await Promise.all([
+      supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
+      supabase.from("provider_applications").select("status").eq("user_id", userId).maybeSingle(),
+    ]);
+    setProfileName(profile?.full_name ?? "");
+    setProviderStatus(application?.status ?? null);
+  }
+
+  async function submitAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAuthError("");
+    setAuthNotice("");
+    if (!supabase) { setAuthError("Serviço de autenticação indisponível."); return; }
+    setAuthBusy(true);
+    try {
+      if (authMode === "login") {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
+        setAuthNotice(language === "ja" ? "ログインしました。" : "Login realizado com sucesso.");
+      } else {
+        const metadata = {
+          full_name: name.trim(), phone: phone.trim(), account_type: accountType,
+          preferred_language: language, business_name: businessName.trim() || name.trim(),
+          category, city: city.trim(), description: description.trim() || "Descrição será adicionada posteriormente.",
+        };
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(), password,
+          options: { data: metadata, emailRedirectTo: window.location.origin },
+        });
+        if (error) throw error;
+        if (data.session && data.user) {
+          await loadAccount(data.user.id);
+          setAuthNotice(language === "ja" ? "登録完了。事業者プロフィールは審査待ちです。" : "Cadastro criado. Perfil profissional aguardando análise.");
+        } else {
+          setAuthNotice(language === "ja" ? "確認メールを送信しました。メール内のリンクを開いてください。" : "Enviamos um e-mail de confirmação. Abra o link para ativar sua conta.");
+        }
+      }
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Não foi possível concluir a operação.");
+    } finally { setAuthBusy(false); }
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setCurrentUser(null);
+    setProviderStatus(null);
+    setAuthNotice(language === "ja" ? "ログアウトしました。" : "Você saiu da sua conta.");
+  }
+
   const selectedRegion = useMemo(() => {
     const p = prefectures.find((item) => item.code === region);
     return p ? p[language] : prefectures[0][language];
