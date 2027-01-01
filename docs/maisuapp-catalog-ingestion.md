@@ -54,3 +54,19 @@ A API respondeu HTTP 200 para uma consulta de teste na província de Shimane (c�
 
 ## Pendências técnicas
 PHP e Composer ainda não estão disponíveis no PATH do MSI. Portanto, a sintaxe PHP, os comandos Artisan, as migrations e os testes Laravel ainda não foram executados. A sincronização agendada e a captura completa das cinco províncias também não estão habilitadas.
+
+## Validação local no MSI — 2027-01-01
+- PHP 8.1.34 instalado para compatibilidade com o Dockerfile legado; Composer 2.10.3 disponível via wrapper local. Extensões usadas: cURL, OpenSSL, mbstring, PDO MySQL, PDO SQLite e sodium.
+- A migration `2027_01_01_000001_add_gbizinfo_catalog_provenance` foi aplicada com sucesso em um SQLite isolado de staging; todas as sete colunas esperadas foram verificadas.
+- API gBizINFO: consulta de Shimane com limite 5 respondeu HTTP 200; dry-run: 5 válidos, 0 ignorados, 0 erros, sem gravações.
+- Captura adicional: 100 registros de Shimane exportados em UTF-8; dry-run CSV: 100 válidos, 0 ignorados, 0 erros.
+- Importação em SQLite isolado de staging: 100 candidatos criados e 100 eventos de auditoria. Todos permanecem `candidate / pending_verification`; nenhum perfil foi publicado. O banco de produção não foi acessado.
+- PHPUnit: 8 testes aprovados, 40 assertions. Node: `npm run check` e `npm test` aprovados (1 teste).
+- Preview local do Node MVP responde HTTP 200 em `http://127.0.0.1:3901`; API health retorna `ok`. O preview fica restrito ao loopback do MSI.
+
+## Bloqueio de deploy / produção
+O repositório ainda está no legado Laravel 8.79 / PHP 8.1.34. PHP 8.1 chegou ao fim de vida em 31/12/2025; não recebe mais correções oficiais de segurança. Fonte: https://www.php.net/eol.php
+
+Além disso, `composer audit --locked` identificou 167 advisories em 23 pacotes, incluindo alertas críticos/altos. O deploy público e a migration em produção ficam bloqueados até atualizar a stack e remediar os advisories. Não desativar o bloqueio de segurança do Composer para forçar a publicação.
+
+O contexto executivo do projeto também registra a Trilha B (Next.js 14 + Supabase Tóquio) como direção recomendada e o legado Laravel como candidato a arquivamento após backup. Portanto, a publicação do Laravel atual não deve ser tratada como deploy final do MaisuApp 2.0 sem uma decisão arquitetural explícita.
