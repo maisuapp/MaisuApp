@@ -69,6 +69,7 @@ export default function Home() {
   const [description, setDescription] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [authNotice, setAuthNotice] = useState("");
+  const [registrationSent, setRegistrationSent] = useState(false);
   const [authError, setAuthError] = useState("");
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [providerStatus, setProviderStatus] = useState<string | null>(null);
@@ -124,14 +125,15 @@ export default function Home() {
         };
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(), password,
-          options: { data: metadata, emailRedirectTo: window.location.origin },
+          options: { data: metadata, emailRedirectTo: window.location.origin + "/auth/callback" },
         });
         if (error) throw error;
         if (data.session && data.user) {
           await loadAccount(data.user.id);
           setAuthNotice(language === "ja" ? "登録完了。事業者プロフィールは審査待ちです。" : "Cadastro criado. Perfil profissional aguardando análise.");
         } else {
-          setAuthNotice(language === "ja" ? "確認メールを送信しました。メール内のリンクを開いてください。" : "Enviamos um e-mail de confirmação. Abra o link para ativar sua conta.");
+          setRegistrationSent(true);
+          setName(""); setPhone(""); setBusinessName(""); setDescription(""); setPassword(""); setEmail("");
         }
       }
     } catch (error) {
@@ -179,6 +181,14 @@ export default function Home() {
         <p>{profileName || currentUser.email}</p>
         <div className="account-status"><b>{language === "ja" ? "メール" : "E-mail"}:</b> {currentUser.email}<br/><b>{language === "ja" ? "事業者プロフィール" : "Perfil profissional"}:</b> {providerStatus ? (providerStatus === "pending" ? (language === "ja" ? "審査中" : "Aguardando análise") : providerStatus) : (language === "ja" ? "未登録" : "Não cadastrado")}</div>
         <button className="button button-dark registration-submit" type="button" onClick={signOut}>{language === "ja" ? "ログアウト" : "Sair da conta"}</button>
+      </> : registrationSent ? <>
+        <div className="confirmation-success" role="status">
+          <div className="confirmation-check">✓</div>
+          <h2 id="registration-title">{language === "ja" ? "確認メールを送信しました" : "Cadastro quase concluído!"}</h2>
+          <p>{language === "ja" ? "受信トレイを確認し、メール内のリンクをクリックしてメールアドレスを確認してください。" : "Enviamos um link de confirmação para seu e-mail. Abra a mensagem e clique no link para ativar sua conta."}</p>
+          <p className="confirmation-hint">{language === "ja" ? "確認後、MaisuAppに戻り、登録したメールアドレスでログインできます。" : "Depois da confirmação, você poderá entrar no MaisuApp com seu e-mail e senha. Seu perfil profissional seguirá aguardando análise."}</p>
+          <button className="button button-dark registration-submit" type="button" onClick={() => { setRegistrationSent(false); setShowRegistration(false); setAuthMode("login"); }}>Entendi</button>
+        </div>
       </> : <>
         <h2 id="registration-title">{authMode === "login" ? (language === "ja" ? "ログイン" : "Entrar na sua conta") : (language === "ja" ? "アカウントを作成" : "Criar sua conta")}</h2>
         <p>{authMode === "login" ? (language === "ja" ? "メールアドレスとパスワードを入力してください。" : "Acesse sua conta com seu e-mail e senha.") : (language === "ja" ? "お客様または事業者として登録できます。" : "Cadastre-se como cliente ou profissional. Seus dados serão salvos com segurança.")}</p>
