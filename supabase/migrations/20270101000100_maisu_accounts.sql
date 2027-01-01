@@ -147,7 +147,7 @@ create index if not exists provider_services_owner_created_idx on public.provide
 create index if not exists provider_services_public_idx on public.provider_services(status, is_active, service_area);
 alter table public.provider_services enable row level security;
 grant select, insert, delete on public.provider_services to authenticated;
-grant update (service_name, category, description, service_area, price_amount, price_type, delivery_mode, is_active, updated_at) on public.provider_services to authenticated;
+grant update (service_name, category, description, service_area, price_amount, price_type, delivery_mode, is_active, updated_at, status, admin_notes, reviewed_at) on public.provider_services to authenticated;
 create policy "provider_services_owner_select" on public.provider_services for select to authenticated using ((select auth.uid()) = provider_id);
 create policy "provider_services_owner_insert" on public.provider_services for insert to authenticated with check ((select auth.uid()) = provider_id and status = 'pending');
 create policy "provider_services_owner_update" on public.provider_services for update to authenticated using ((select auth.uid()) = provider_id) with check ((select auth.uid()) = provider_id);
