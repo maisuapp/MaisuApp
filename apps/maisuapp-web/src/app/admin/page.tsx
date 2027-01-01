@@ -43,7 +43,7 @@ export default function AdminPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [busyId, setBusyId] = useState("");
-  const [loginEmail, setLoginEmail] = useState("");
+  const [loginEmail, setLoginEmail] = useState("tsugui10000@gmail.com");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState("");
@@ -78,13 +78,18 @@ export default function AdminPage() {
     event.preventDefault();
     if (!supabase) return;
     setLoginBusy(true); setLoginError("");
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email: loginEmail.trim(), password: loginPassword });
-    if (signInError) {
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: loginEmail.trim(), password: loginPassword });
+    if (signInError || !data.user) {
       setLoginError("Não foi possível entrar. Verifique o e-mail e a senha.");
       setLoginBusy(false);
       return;
     }
     setLoginPassword("");
+    if (data.user.app_metadata?.role !== "admin") {
+      setLoginError("Esta conta não possui permissão administrativa.");
+      setLoginBusy(false);
+      return;
+    }
     await refresh();
     setLoginBusy(false);
   }
