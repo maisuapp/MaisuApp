@@ -77,10 +77,6 @@ export default function Home() {
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [service, setService] = useState("");
-  const [area, setArea] = useState("32");
-  const [message, setMessage] = useState("");
-  const [formError, setFormError] = useState("");
   const t = copy[language];
   useEffect(() => {
     if (!supabase) return;
@@ -156,22 +152,6 @@ export default function Home() {
     return p ? p[language] : prefectures[0][language];
   }, [region, language]);
 
-  function submitRegistration(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!name.trim() || !email.trim() || !service.trim()) {
-      setFormError(t.required);
-      return;
-    }
-    const subject = language === "ja" ? "MaisuApp 事業者掲載申請" : "Cadastro de profissional - MaisuApp";
-    const body = [
-      `${t.name}: ${name}`,
-      `${t.email}: ${email}`,
-      `${t.service}: ${service}`,
-      `${t.area}: ${prefectures.find((p) => p.code === area)?.[language] ?? area}`,
-      `${t.message}: ${message}`,
-    ].join("\\n");
-    window.location.href = `mailto:hello@maisuapp.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }
 
   return <main>
     <header className="topbar">
