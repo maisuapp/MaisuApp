@@ -16,11 +16,13 @@ type Audit = {
   id: string; action: string; entity_type: string; entity_id: string | null;
   details: Record<string, unknown>; created_at: string;
 };
-type Section = "overview" | "providers" | "users" | "analytics" | "finance" | "marketing" | "support" | "settings";
+type Service = { id: string; provider_id: string; service_name: string; category: string; description: string; service_area: string; status: "pending" | "approved" | "rejected" | "suspended"; is_active: boolean; created_at: string };
+type Section = "overview" | "providers" | "services" | "users" | "analytics" | "finance" | "marketing" | "support" | "settings";
 
 const sections: { id: Section; label: string; icon: string }[] = [
   { id: "overview", label: "Visão geral", icon: "▦" },
   { id: "providers", label: "Profissionais", icon: "◇" },
+  { id: "services", label: "Serviços publicados", icon: "▤" },
   { id: "users", label: "Usuários", icon: "♙" },
   { id: "analytics", label: "Analytics e tráfego", icon: "↗" },
   { id: "finance", label: "Financeiro", icon: "¥" },
@@ -36,6 +38,7 @@ export default function AdminPage() {
   const [adminId, setAdminId] = useState("");
   const [section, setSection] = useState<Section>("overview");
   const [applications, setApplications] = useState<Application[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [audit, setAudit] = useState<Audit[]>([]);
   const [error, setError] = useState("");
@@ -58,10 +61,11 @@ export default function AdminPage() {
     }
     setAdminId(user.id);
     setAuthorized(true);
-    const [appResult, profileResult, auditResult] = await Promise.all([
+    const [appResult, profileResult, auditResult, serviceResult] = await Promise.all([
       supabase.from("provider_applications").select("id,user_id,business_name,category,city,description,contact_phone,status,created_at").order("created_at", { ascending: false }),
       supabase.from("profiles").select("id,full_name,email,phone,account_type,acquisition_source,campaign_code,created_at").order("created_at", { ascending: false }).limit(500),
       supabase.from("admin_audit_logs").select("id,action,entity_type,entity_id,details,created_at").order("created_at", { ascending: false }).limit(12),
+      supabase.from("provider_services").select("id,provider_id,service_name,category,description,service_area,status,is_active,created_at").order("created_at", { ascending: false }),
     ]);
     if (appResult.error) setError(appResult.error.message);
     else setApplications((appResult.data ?? []) as Application[]);
@@ -107,6 +111,23 @@ export default function AdminPage() {
       });
       if (logError) setError("Status atualizado, mas o registro de auditoria falhou: " + logError.message);
       else setNotice("Status atualizado e ação registrada no histórico.");
+      await refresh();
+    }
+    setBusyId("");
+  }
+
+  async function updateServiceStatus(row: Service, status: Service["status"]) {
+    if (!supabase || !adminId) return;
+    setBusyId(row.id); setError(""); setNotice("");
+    const { error: updateError } = await supabase.from("provider_services").update({ status, reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", row.id);
+    if (updateError) setError(updateError.message);
+    else {
+      const { error: logError } = await supabase.from("admin_audit_logs").insert({
+        actor_user_id: adminId, action: "provider_service_status_changed", entity_type: "provider_service",
+        entity_id: row.id, details: { service_name: row.service_name, previous_status: row.status, new_status: status },
+      });
+      if (logError) setError("Status atualizado, mas o registro de auditoria falhou: " + logError.message);
+      else setNotice("Status do serviço atualizado e registrado no histórico.");
       await refresh();
     }
     setBusyId("");
@@ -165,6 +186,12 @@ export default function AdminPage() {
           <div className="admin-page-heading"><div><span className="admin-eyebrow">CADASTRO E QUALIDADE</span><h1>Profissionais</h1><p>Revise solicitações e gerencie a situação dos perfis profissionais.</p></div></div>
           <div className="admin-filterbar"><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar nome, categoria ou cidade..." /><select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}><option value="all">Todos os status</option><option value="pending">Pendente</option><option value="approved">Aprovado</option><option value="rejected">Rejeitado</option><option value="suspended">Suspenso</option></select></div>
           <div className="admin-provider-list">{filteredApplications.length ? filteredApplications.map(row => <article className="admin-provider-card" key={row.id}><div className="admin-provider-top"><div><h2>{row.business_name}</h2><span>{row.category} · {row.city}</span></div><span className={"admin-status status-" + row.status}>{row.status}</span></div><p>{row.description}</p><small>{row.contact_phone || "Telefone não informado"} · {new Date(row.created_at).toLocaleString("pt-BR")}</small><div className="admin-actions"><button disabled={busyId === row.id} onClick={() => void updateStatus(row,"approved")}>Aprovar</button><button disabled={busyId === row.id} onClick={() => void updateStatus(row,"rejected")}>Rejeitar</button><button disabled={busyId === row.id} onClick={() => void updateStatus(row,"suspended")}>Suspender</button>{row.status !== "pending" && <button disabled={busyId === row.id} onClick={() => void updateStatus(row,"pending")}>Voltar para análise</button>}</div></article>) : <div className="admin-empty">Nenhuma solicitação corresponde à busca.</div>}</div>
+        </>}
+
+        {section === "services" && <>
+          <div className="admin-page-heading"><div><span className="admin-eyebrow">CATÁLOGO E QUALIDADE</span><h1>Serviços publicados</h1><p>Analise cada anúncio enviado pelos profissionais antes da publicação.</p></div></div>
+          <div className="admin-user-summary"><div><b>{services.length}</b><span>Serviços cadastrados</span></div><div><b>{services.filter(x => x.status === "pending").length}</b><span>Aguardando análise</span></div><div><b>{services.filter(x => x.status === "approved").length}</b><span>Aprovados</span></div></div>
+          <div className="admin-provider-list">{services.length ? services.map(row => <article className="admin-provider-card" key={row.id}><div className="admin-provider-top"><div><h2>{row.service_name}</h2><span>{row.category} · {row.service_area}</span></div><span className={"admin-status status-" + row.status}>{row.status}</span></div><p>{row.description}</p><small>Prestador: {row.provider_id.slice(0,8)}… · {row.is_active ? "Anúncio ativo" : "Anúncio pausado"} · {new Date(row.created_at).toLocaleString("pt-BR")}</small><div className="admin-actions"><button disabled={busyId === row.id} onClick={() => void updateServiceStatus(row,"approved")}>Aprovar</button><button disabled={busyId === row.id} onClick={() => void updateServiceStatus(row,"rejected")}>Rejeitar</button><button disabled={busyId === row.id} onClick={() => void updateServiceStatus(row,"suspended")}>Suspender</button>{row.status !== "pending" && <button disabled={busyId === row.id} onClick={() => void updateServiceStatus(row,"pending")}>Voltar para análise</button>}</div></article>) : <div className="admin-empty">Nenhum serviço cadastrado ainda.</div>}</div>
         </>}
 
         {section === "users" && <>
