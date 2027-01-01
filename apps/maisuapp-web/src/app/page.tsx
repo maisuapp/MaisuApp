@@ -76,6 +76,9 @@ export default function Home() {
   const [providerStatus, setProviderStatus] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("");
   const [profileAccountType, setProfileAccountType] = useState<"customer" | "provider" | null>(null);
+  const [catalogServices, setCatalogServices] = useState<Array<{id:string;provider_id:string;service_name:string;category:string;description:string;service_area:string;price_amount:number|null;price_type:string;delivery_mode:string;provider_name:string;provider_city:string}>>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState("");
   const supabase = useMemo(() => createClient(), []);
 
   const [name, setName] = useState("");
@@ -135,7 +138,10 @@ export default function Home() {
           window.location.assign("/admin");
           return;
         }
-        setAuthNotice(language === "ja" ? "ログインしました。" : "Login realizado com sucesso.");
+        const {data: account}=await supabase.from("profiles").select("account_type").eq("id",data.user.id).maybeSingle();
+        const next=new URLSearchParams(window.location.search).get("next");
+        if(next && next.startsWith("/") && !next.startsWith("//")){window.location.assign(next);return;}
+        window.location.assign(account?.account_type==="provider"?"/professional":"/customer");
       } else {
         const metadata = {
           full_name: name.trim(), phone: phone.trim(), account_type: accountType,
@@ -175,6 +181,23 @@ export default function Home() {
   }, [region, language]);
 
 
+  useEffect(() => {
+    if (!supabase) { setCatalogLoading(false); setCatalogError("Catálogo indisponível."); return; }
+    let active = true;
+    supabase.from("marketplace_services").select("id,provider_id,service_name,category,description,service_area,price_amount,price_type,delivery_mode,provider_name,provider_city").order("created_at",{ascending:false}).then(({data,error}) => {
+      if (!active) return;
+      if (error) setCatalogError("Não foi possível carregar os serviços publicados."); else setCatalogServices(data ?? []);
+      setCatalogLoading(false);
+    });
+    return () => { active = false; };
+  }, [supabase]);
+  const visibleServices = catalogServices.filter(service => {
+    const searchable = [service.service_name,service.category,service.description,service.service_area,service.provider_name].join(" ").toLowerCase();
+    const matchesQuery = !query.trim() || searchable.includes(query.trim().toLowerCase());
+    const regionText = prefectures.find(p => p.code === region)?.pt ?? "";
+    return matchesQuery && (region === "all" || [service.service_area,service.provider_city].join(" ").toLowerCase().includes(regionText.toLowerCase()));
+  });
+
   return <main>
     <header className="topbar">
       <Link className="brand" href="/" aria-label="MaisuApp"><img className="brand-symbol" src="/brand/maisuapp-icon.png" alt="" /><img className="brand-wordmark" src="/brand/maisuapp-wordmark.png" alt="MaisuApp" /></Link>
@@ -190,7 +213,7 @@ export default function Home() {
     </div><div className="hero-stamp"><span>LOCAL</span><b>つながる</b><span>TOGETHER</span></div></section>
     <section className="trust-strip"><div className="trust-inner"><div className="trust-intro">{t.trustIntro}</div><div className="trust-item"><span className="trust-icon">⌖</span><span><b>{t.near}</b><small>{t.nearSub}</small></span></div><div className="trust-item"><span className="trust-icon">◎</span><span><b>{t.clear}</b><small>{t.clearSub}</small></span></div><div className="trust-item"><span className="trust-icon">↗</span><span><b>{t.options}</b><small>{t.optionsSub}</small></span></div></div></section>
     <section className="section categories-section" id="categorias"><div className="section-heading"><div><div className="eyebrow eyebrow-muted">{t.categoryEyebrow}</div><h2>{t.categoryTitle}</h2><p>{t.categorySub}</p></div><a className="text-link" href="#resultados">{t.allCategories} <span>→</span></a></div><div className="category-grid">{categories.map((c, i) => <a className="category-card" href="#resultados" key={c.pt} onClick={() => setQuery(language === "pt" ? c.pt : c.ja)}><span className={"category-icon category-" + i}>{c.icon}</span><span className="category-title">{language === "pt" ? c.pt : c.ja}</span><span className="category-sub">{language === "pt" ? c.subPt : c.subJa}</span><span className="category-arrow">↗</span></a>)}</div></section>
-    <section className="results-section" id="resultados"><div className="section results-inner" id="profissionais"><div className="section-heading"><div><div className="eyebrow eyebrow-muted">{t.resultsEyebrow}</div><h2>{t.servicesIn} {selectedRegion}</h2><p>{t.catalogSub}</p></div><span className="coming-pill"><span /> {t.catalog}</span></div><div className="empty-state"><div className="empty-illustration"><span>⌕</span><i /><b /></div><h3>{query ? (language === "pt" ? `Estamos preparando resultados para “${query}”.` : `「${query}」の検索結果を準備しています。`) : t.emptyTitle}</h3><p>{t.emptySub}</p><button className="button button-dark" type="button" onClick={() => { setAuthMode("signup"); setAccountType("provider"); setShowRegistration(true); }}>{t.register} <span>↗</span></button></div></div></section>
+    <section className="results-section" id="resultados"><div className="section results-inner" id="profissionais"><div className="section-heading"><div><div className="eyebrow eyebrow-muted">{t.resultsEyebrow}</div><h2>{t.servicesIn} {selectedRegion}</h2><p>Serviços publicados e aprovados pela equipe MaisuApp.</p></div><span className="coming-pill"><span /> {catalogServices.length} serviços</span></div>{catalogLoading?<div className="empty-state"><h3>Carregando serviços...</h3></div>:catalogError?<div className="empty-state"><h3>Catálogo indisponível</h3><p>{catalogError}</p></div>:visibleServices.length===0?<div className="empty-state"><h3>{catalogServices.length===0?"Estamos preparando os primeiros profissionais.":"Nenhum serviço corresponde à sua busca."}</h3><p>{catalogServices.length===0?"Os serviços aparecerão após a aprovação dos profissionais e anúncios.":"Tente outra palavra-chave ou região."}</p></div>:<div className="marketplace-grid">{visibleServices.map(service=><article className="marketplace-card" key={service.id}><span className="marketplace-category">{service.category}</span><h3>{service.service_name}</h3><p>{service.description}</p><div className="marketplace-provider"><b>{service.provider_name}</b><small>{service.provider_city} · {service.service_area}</small></div><div className="marketplace-card-bottom"><strong>{service.price_amount===null?"Sob consulta":"¥"+Number(service.price_amount).toLocaleString("ja-JP")}</strong><button type="button" className="button button-dark" onClick={()=>{if(!currentUser){setAuthMode("login");setShowRegistration(true);return;}if(profileAccountType!=="customer"){window.location.assign("/professional");return;}window.location.assign("/customer?service="+service.id);}}>Solicitar serviço ↗</button></div></article>)}</div>}</div></section>
     <section className="how-section" id="como-funciona"><div className="section"><div className="eyebrow eyebrow-muted">{t.simple}</div><h2>{t.howTitle}</h2><div className="steps-grid"><div className="step"><span>01</span><div className="step-icon">⌕</div><h3>{t.find}</h3><p>{t.findSub}</p></div><div className="step"><span>02</span><div className="step-icon">◎</div><h3>{t.know}</h3><p>{t.knowSub}</p></div><div className="step"><span>03</span><div className="step-icon">↗</div><h3>{t.connect}</h3><p>{t.connectSub}</p></div></div></div></section>
     <section className="provider-cta"><div className="provider-cta-inner"><div><div className="eyebrow">{t.providerEyebrow}</div><h2>{t.providerTitle}</h2><p>{t.providerSub}</p></div><button className="button button-white" type="button" onClick={() => { setAuthMode("signup"); setAccountType("provider"); setShowRegistration(true); }}>{t.registerInterest} <span>↗</span></button><div className="cta-decoration">つながる</div></div></section>
     <footer className="footer"><Link className="brand brand-footer" href="/" aria-label="MaisuApp"><img className="brand-symbol" src="/brand/maisuapp-icon.png" alt="" /><img className="brand-wordmark" src="/brand/maisuapp-wordmark.png" alt="MaisuApp" /></Link><span>{t.footer}</span><div><a href="#como-funciona">{t.how}</a><a href="mailto:hello@maisuapp.com">{t.contact}</a><span>© 2027 MaisuApp</span></div></footer>

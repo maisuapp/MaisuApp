@@ -46,7 +46,7 @@ export default function AdminPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [busyId, setBusyId] = useState("");
-  const [loginEmail, setLoginEmail] = useState("tsugui10000@gmail.com");
+  const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState("");
@@ -73,6 +73,8 @@ export default function AdminPage() {
     else setProfiles((profileResult.data ?? []) as Profile[]);
     if (auditResult.error) setError(auditResult.error.message);
     else setAudit((auditResult.data ?? []) as Audit[]);
+    if (serviceResult.error) setError(serviceResult.error.message);
+    else setServices((serviceResult.data ?? []) as Service[]);
     setLoading(false);
   }, [supabase]);
 

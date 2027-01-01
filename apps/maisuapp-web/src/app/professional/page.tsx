@@ -12,6 +12,8 @@ type Service = {
   is_active: boolean; created_at: string;
 };
 type Application = { business_name: string; status: string; city: string; category: string };
+type RequestRow={id:string;customer_id:string;service_id:string;message:string;preferred_date:string|null;status:string;created_at:string;provider_services?:{service_name:string}|null};
+type MessageRow={id:string;request_id:string;sender_id:string;body:string;created_at:string};
 
 const emptyForm = { service_name: "", category: "Casa & reformas", description: "", service_area: "Izumo, Shimane", price_amount: "", price_type: "quote" as Service["price_type"], delivery_mode: "both" as Service["delivery_mode"] };
 
@@ -21,6 +23,10 @@ export default function ProfessionalDashboard() {
   const [email, setEmail] = useState("");
   const [application, setApplication] = useState<Application | null>(null);
   const [services, setServices] = useState<Service[]>([]);
+  const [requests,setRequests]=useState<RequestRow[]>([]);
+  const [selectedRequest,setSelectedRequest]=useState("");
+  const [requestMessages,setRequestMessages]=useState<MessageRow[]>([]);
+  const [reply,setReply]=useState("");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState("");
   const [loading, setLoading] = useState(true);
@@ -34,19 +40,23 @@ export default function ProfessionalDashboard() {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { window.location.assign("/?login=1"); return; }
     setUserId(auth.user.id); setEmail(auth.user.email ?? "");
-    const [{ data: profile }, { data: app }, { data: rows, error: rowsError }] = await Promise.all([
+    const [{ data: profile }, { data: app }, { data: rows, error: rowsError }, {data: requestRows,error:requestError}] = await Promise.all([
       supabase.from("profiles").select("account_type").eq("id", auth.user.id).maybeSingle(),
       supabase.from("provider_applications").select("business_name,status,city,category").eq("user_id", auth.user.id).maybeSingle(),
       supabase.from("provider_services").select("id,provider_id,service_name,category,description,service_area,price_amount,price_type,delivery_mode,status,is_active,created_at").eq("provider_id", auth.user.id).order("created_at", { ascending: false }),
+      supabase.from("service_requests").select("id,customer_id,service_id,message,preferred_date,status,created_at,provider_services(service_name)").eq("provider_id",auth.user.id).order("created_at",{ascending:false}),
     ]);
     if (profile?.account_type !== "provider") { window.location.assign("/"); return; }
     if (rowsError) setError(rowsError.message);
+    if (requestError) setError(requestError.message);
+    setRequests((requestRows??[]) as unknown as RequestRow[]);
     setApplication(app as Application | null);
     setServices((rows ?? []) as Service[]);
     setLoading(false);
   }, [supabase]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(()=>{if(!supabase||!selectedRequest){setRequestMessages([]);return;}let active=true;supabase.from("request_messages").select("id,request_id,sender_id,body,created_at").eq("request_id",selectedRequest).order("created_at").then(({data,error:e})=>{if(!active)return;if(e)setError(e.message);else setRequestMessages(data??[]);});return()=>{active=false;};},[supabase,selectedRequest,notice]);
 
   function editService(row: Service) {
     setEditingId(row.id);
@@ -88,6 +98,8 @@ export default function ProfessionalDashboard() {
     if (deleteError) setError(deleteError.message); else { setNotice("Serviço excluído."); await refresh(); }
   }
 
+  async function updateRequest(row:RequestRow,status:"accepted"|"declined"|"in_progress"|"completed"){if(!supabase)return;const {error:e}=await supabase.from("service_requests").update({status}).eq("id",row.id).eq("provider_id",userId);if(e)setError(e.message);else{setNotice("Status atualizado.");await refresh();}}
+  async function sendReply(event:FormEvent<HTMLFormElement>){event.preventDefault();if(!supabase||!selectedRequest||!reply.trim())return;const {error:e}=await supabase.from("request_messages").insert({request_id:selectedRequest,sender_id:userId,body:reply.trim()});if(e)setError(e.message);else{setReply("");setNotice("Resposta enviada.");}}
   async function logout() { if (supabase) { await supabase.auth.signOut(); window.location.assign("/"); } }
 
   if (loading) return <main className="pro-dashboard"><p>Carregando seu painel profissional...</p></main>;
@@ -112,6 +124,9 @@ export default function ProfessionalDashboard() {
           <div className="pro-form-actions"><button className="pro-primary" type="submit" disabled={saving}>{saving ? "Salvando..." : editingId ? "Salvar alterações" : "Enviar serviço para análise"}</button>{editingId && <button className="pro-secondary" type="button" onClick={() => { setEditingId(""); setForm(emptyForm); }}>Cancelar edição</button>}</div>
         </form>
       </section>
+      <section className="pro-list-section"><div className="pro-section-title"><div><span className="pro-eyebrow">SOLICITAÇÕES DE CLIENTES</span><h2>Atendimentos recebidos <span className="pro-count">{requests.length}</span></h2><p>Responda e atualize o andamento de cada solicitação.</p></div></div>
+      {!requests.length?<div className="pro-empty"><h3>Nenhuma solicitação recebida</h3><p>As solicitações de clientes aparecerão aqui.</p></div>:<div className="pro-service-list">{requests.map(row=><article className="pro-service-card" key={row.id}><div className="pro-service-card-head"><div><h3>{row.provider_services?.service_name??"Serviço"}</h3><p>Cliente · {row.customer_id.slice(0,8)}…</p></div><span className={"pro-status pro-"+row.status}>{row.status}</span></div><p>{row.message}</p>{row.preferred_date&&<small>Data desejada: {row.preferred_date}</small>}<div className="pro-service-actions"><button onClick={()=>setSelectedRequest(row.id)}>Abrir conversa</button>{row.status==="new"&&<><button onClick={()=>void updateRequest(row,"accepted")}>Aceitar</button><button className="pro-danger" onClick={()=>void updateRequest(row,"declined")}>Recusar</button></>}{row.status==="accepted"&&<button onClick={()=>void updateRequest(row,"in_progress")}>Iniciar</button>}{row.status==="in_progress"&&<button onClick={()=>void updateRequest(row,"completed")}>Concluir</button>}</div></article>)}</div>}</section>
+      {selectedRequest&&<section className="pro-form-card"><h2>Conversa com o cliente</h2><div className="pro-message-list">{requestMessages.map(m=><div className={m.sender_id===userId?"pro-message own":"pro-message"} key={m.id}><p>{m.body}</p><small>{m.sender_id===userId?"Você":"Cliente"} · {new Date(m.created_at).toLocaleString("ja-JP")}</small></div>)}</div><form className="pro-message-form" onSubmit={sendReply}><textarea required maxLength={3000} rows={2} value={reply} onChange={e=>setReply(e.target.value)} placeholder="Responder ao cliente..."/><button className="pro-primary">Enviar mensagem</button></form></section>}
       <section className="pro-list-section"><div className="pro-section-title"><div><span className="pro-eyebrow">MEU CATÁLOGO</span><h2>Meus serviços <span className="pro-count">{services.length}</span></h2><p>Você pode cadastrar, editar, pausar e remover seus anúncios.</p></div></div>
         {services.length === 0 ? <div className="pro-empty"><span>＋</span><h3>Seu catálogo ainda está vazio</h3><p>Cadastre seu primeiro serviço no formulário acima. Depois você poderá adicionar quantos serviços precisar.</p></div> : <div className="pro-service-list">{services.map(row => <article className="pro-service-card" key={row.id}><div className="pro-service-card-head"><div><h3>{row.service_name}</h3><p>{row.category} · {row.service_area}</p></div><span className={"pro-status pro-" + row.status}>{row.status === "approved" ? "Aprovado" : row.status === "rejected" ? "Rejeitado" : row.status === "suspended" ? "Suspenso" : "Aguardando análise"}</span></div><p className="pro-service-description">{row.description}</p><div className="pro-service-meta"><span>{row.price_amount === null ? "Preço sob consulta" : "¥" + Number(row.price_amount).toLocaleString("ja-JP")}</span><span>{row.delivery_mode === "onsite" ? "Presencial" : row.delivery_mode === "remote" ? "Online" : "Presencial e online"}</span><span>{row.is_active ? "Ativo" : "Pausado"}</span></div><div className="pro-service-actions"><button onClick={() => editService(row)}>Editar</button><button onClick={() => void toggleActive(row)}>{row.is_active ? "Pausar anúncio" : "Ativar anúncio"}</button><button className="pro-danger" onClick={() => void deleteService(row)}>Excluir</button></div></article>)}</div>}
       </section>
