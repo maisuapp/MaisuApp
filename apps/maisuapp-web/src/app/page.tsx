@@ -80,6 +80,13 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const t = copy[language];
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("admin_login") === "1") {
+      setAuthMode("login");
+      setShowRegistration(true);
+    }
+  }, []);
+
+  useEffect(() => {
     if (!supabase) return;
     let active = true;
     supabase.auth.getUser().then(async ({ data }) => {
@@ -114,8 +121,12 @@ export default function Home() {
     setAuthBusy(true);
     try {
       if (authMode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
+        if (data.user?.app_metadata?.role === "admin") {
+          window.location.assign("/admin");
+          return;
+        }
         setAuthNotice(language === "ja" ? "ログインしました。" : "Login realizado com sucesso.");
       } else {
         const metadata = {
