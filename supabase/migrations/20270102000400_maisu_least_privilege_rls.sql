@@ -1,9 +1,15 @@
 -- Least-privilege grants and consolidated RLS policies for marketplace data.
+create or replace function private.is_admin() returns boolean language sql stable set search_path='' as $$ select coalesce((select auth.jwt()->'app_metadata'->>'role')='admin',false) $$;
+revoke all on function private.is_admin() from public,anon,authenticated;
+grant usage on schema private to anon,authenticated;
+grant execute on function private.is_admin() to anon,authenticated;
+
 revoke all on public.provider_services from anon,authenticated;
 grant select(id,provider_id,service_name,category,description,service_area,price_amount,price_type,delivery_mode,status,is_active,created_at,updated_at,reviewed_at) on public.provider_services to anon,authenticated;
 grant insert(provider_id,service_name,category,description,service_area,price_amount,price_type,delivery_mode,status,is_active) on public.provider_services to authenticated;
 grant update(service_name,category,description,service_area,price_amount,price_type,delivery_mode,is_active,status,reviewed_at,updated_at) on public.provider_services to authenticated;
 grant delete on public.provider_services to authenticated;
+
 drop policy if exists provider_services_admin_read on public.provider_services;
 drop policy if exists provider_services_admin_select on public.provider_services;
 drop policy if exists provider_services_owner_read on public.provider_services;
@@ -13,6 +19,7 @@ create policy provider_services_read_access on public.provider_services for sele
 drop policy if exists provider_services_admin_update on public.provider_services;
 drop policy if exists provider_services_owner_update on public.provider_services;
 create policy provider_services_update_access on public.provider_services for update to authenticated using(provider_id=(select auth.uid()) or (select private.is_admin())) with check(provider_id=(select auth.uid()) or (select private.is_admin()));
+
 drop policy if exists profiles_admin_select on public.profiles;
 drop policy if exists profiles_select_own on public.profiles;
 create policy profiles_select_access on public.profiles for select to authenticated using(id=(select auth.uid()) or (select private.is_admin()));
@@ -22,14 +29,12 @@ create policy provider_application_select_access on public.provider_applications
 drop policy if exists provider_application_admin_update on public.provider_applications;
 drop policy if exists provider_application_update_own_pending on public.provider_applications;
 create policy provider_application_update_access on public.provider_applications for update to authenticated using((user_id=(select auth.uid()) and status='pending') or (select private.is_admin())) with check((user_id=(select auth.uid()) and status='pending') or (select private.is_admin()));
-create or replace function private.is_admin() returns boolean language sql stable set search_path='' as $$ select coalesce((select auth.jwt()->'app_metadata'->>'role')='admin',false) $$;
-revoke all on function private.is_admin() from public,anon,authenticated;
-grant usage on schema private to anon,authenticated;
-grant execute on function private.is_admin() to anon,authenticated;
+
 drop policy if exists admin_audit_admin_insert on public.admin_audit_logs;
 create policy admin_audit_admin_insert on public.admin_audit_logs for insert to authenticated with check((select private.is_admin()) and actor_user_id=(select auth.uid()));
 drop policy if exists admin_audit_admin_select on public.admin_audit_logs;
 create policy admin_audit_admin_select on public.admin_audit_logs for select to authenticated using((select private.is_admin()));
+
 drop policy if exists service_requests_participant_select on public.service_requests;
 create policy service_requests_participant_select on public.service_requests for select to authenticated using(customer_id=(select auth.uid()) or provider_id=(select auth.uid()) or (select private.is_admin()));
 drop policy if exists service_requests_participant_update on public.service_requests;
