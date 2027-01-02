@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = new Set([
   "https://maisuapp-mvp-preview-1l354k8gu-maisu-app.vercel.app",
+  "https://maisuapp-mvp-preview-42s8hxobp-maisu-app.vercel.app",
   "https://maisuapp-mvp-preview-git-feat-maisuapp-bot-mvp-7f4544-maisu-app.vercel.app",
   "https://maisuapp.com",
   "https://www.maisuapp.com",
