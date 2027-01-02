@@ -2,15 +2,16 @@
 
 Next.js 16 App Router, React 19, TypeScript, and Supabase SSR. The existing customer, professional, and admin journeys remain available.
 
-## OneTap — Document-to-Action
+## OneTap — Hybrid local-first document reading
 
 - Route: /one-tap; accepts JPG, PNG and WebP photos/screenshots (source file up to 6 MB).
-- Browser resizes the image before sending it; the API accepts only a compact JPEG payload.
-- Requires a signed-in MaisuApp user. The endpoint applies a best-effort per-user in-memory rate limit (3 requests per 5 minutes per runtime instance).
-- Provider selection: OpenAI, Gemini, or an explicit side-by-side benchmark. Benchmark runs both providers against the same image and schema.
-- AI credentials are server-only: OPENAI_API_KEY and GEMINI_API_KEY. Optional model overrides: OPENAI_MODEL, GEMINI_MODEL.
-- Images and analysis results are not written to the database. OpenAI requests set store: false; the app does not retain the uploaded image after the request.
-- The prototype is an explanatory aid, not a source of official or professional advice. High-impact topics are flagged for human/official confirmation.
+- Images are resized in the browser and OCR is performed locally with Tesseract.js (Japanese + English language data). The image itself is not uploaded to the MaisuApp API or an AI provider for local OCR.
+- Local mode detects text, date-like strings and yen amounts and presents a cautious checklist. OCR may misread Japanese characters, dates and amounts; users must verify against the original.
+- Tesseract.js and its language data are fetched from public CDNs on first use. This has no per-request AI fee, but requires internet access and downloads worker/language assets to the browser.
+- Optional cloud fallback is implemented as a text-only server route. It accepts OCR text only (not the original image), requires a separate explicit user consent, and remains fail-closed unless both ONETAP_GEMINI_FREE_TIER_CONFIRMED=true and ONETAP_GOOGLE_TERMS_APPROVED=true are set. It also requires GEMINI_API_KEY.
+- Do not set the cloud approval flags until the provider's current terms, data handling, user age eligibility, project billing state and free-tier eligibility have been verified. Never enable paid billing or add a payment method without the owner's explicit approval.
+- Local OCR does not require login or Supabase and does not save the image or OCR output to the MaisuApp database.
+- High-impact content (medical, immigration, legal, tax, debt/financial, employment) is flagged for official/professional confirmation. This is an explanatory aid, not a substitute for professional advice.
 
 ## Local development
 
