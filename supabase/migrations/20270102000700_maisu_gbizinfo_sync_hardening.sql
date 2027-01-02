@@ -1,8 +1,15 @@
--- Harden the gBizINFO candidate review path.
--- Admins read candidates directly, but review mutations go through one audited RPC.
+-- Harden the gBizINFO candidate review path and record sync runs.
+-- Candidate source/provenance columns are immutable to authenticated clients.
 revoke update on table public.business_directory_candidates from authenticated;
 grant select on table public.business_directory_candidates to authenticated;
+grant update (review_status, service_category, review_notes, reviewed_by, reviewed_at, updated_at)
+  on table public.business_directory_candidates to authenticated;
+
 drop policy if exists business_directory_candidates_admin_update on public.business_directory_candidates;
+create policy business_directory_candidates_admin_update
+  on public.business_directory_candidates for update to authenticated
+  using ((select private.is_admin()))
+  with check ((select private.is_admin()));
 
 create table if not exists public.gbizinfo_sync_runs (
   id uuid primary key default gen_random_uuid(),
@@ -26,6 +33,11 @@ create index if not exists gbizinfo_sync_runs_requested_by_idx
 alter table public.gbizinfo_sync_runs enable row level security;
 revoke all on table public.gbizinfo_sync_runs from anon, authenticated;
 grant select, insert, update on table public.gbizinfo_sync_runs to service_role;
+grant select on table public.gbizinfo_sync_runs to authenticated;
+drop policy if exists gbizinfo_sync_runs_admin_read on public.gbizinfo_sync_runs;
+create policy gbizinfo_sync_runs_admin_read
+  on public.gbizinfo_sync_runs for select to authenticated
+  using ((select private.is_admin()));
 
 create or replace function public.review_business_directory_candidate(
   p_candidate_id uuid,
@@ -35,7 +47,7 @@ create or replace function public.review_business_directory_candidate(
 )
 returns void
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -47,7 +59,7 @@ begin
     raise exception 'Administrator access required' using errcode = '42501';
   end if;
 
-  if p_review_status not in ('pending','relevant','not_relevant','needs_enrichment') then
+  if p_review_status is null or p_review_status not in ('pending','relevant','not_relevant','needs_enrichment') then
     raise exception 'Invalid candidate review status' using errcode = '22023';
   end if;
   if p_review_status = 'relevant' and v_category is null then
