@@ -3,7 +3,7 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 export const runtime="nodejs";
 export const maxDuration=60;
-type Provider="gemini";type Language="ja"|"pt"|"en"|"es";
+type Provider="openai"|"gemini";type Language="ja"|"pt"|"en"|"es";
 type Analysis={document_title:string;document_type:string;summary:string;key_dates:Array<{date:string;meaning:string;urgency:"urgent"|"soon"|"normal"|"unknown"}>;amounts:Array<{label:string;amount:string;currency:string}>;required_items:string[];action_steps:Array<{title:string;detail:string;priority:"high"|"medium"|"low"}>;questions_to_confirm:string[];risk_level:"low"|"medium"|"high";caution:string};
 type ProviderResult={provider:Provider;model:string;duration_ms:number;input_tokens:number|null;output_tokens:number|null;estimated_cost_usd:number|null;analysis?:Analysis;error?:string};
 const schema={type:"object",additionalProperties:false,properties:{
