@@ -1,6 +1,9 @@
 # gBizINFO integration — setup and operating procedure
 
 ## Current state
+
+- gBizINFO is a source for incorporated/registered entities and corporate activity records, not a complete list of local service providers.
+- The National Tax Agency states that individual business operators (個人事業者) are not assigned a 法人番号. Many sole proprietors and freelancers therefore will not appear in this source. Source: https://www.houjin-bangou.nta.go.jp/shitsumon/shosai.html?selQaId=00130
 - The private table `public.business_directory_candidates` is used for source records and human review.
 - The public marketplace tables remain separate. gBizINFO candidates are never public automatically.
 - Initial Chugoku pilot imported 96 active candidate records: Tottori 18, Shimane 19, Okayama 20, Hiroshima 20, Yamaguchi 19.
