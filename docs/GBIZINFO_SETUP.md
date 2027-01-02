@@ -26,12 +26,12 @@ The API token must never be committed to Git or pasted into a chat.
 3. Select **Empresas gBizINFO**.
 4. Click **Sincronizar 5 províncias**.
 
-The current UI syncs page 1 with up to 100 records per prefecture for codes 31–35. The API query filters commercial legal-entity types and records with activity data. Closed records are skipped.
+The Admin Center page selector supports pages 1–10, up to 100 records per prefecture per run for codes 31–35. After a successful run, the UI advances to the next page and wraps to page 1 after page 10. The API query filters commercial legal-entity types and records with activity data. Corporate status is retained as returned by the source; it is not interpreted as proof of service activity.
 
 The function uses Supabase service-role access only inside the Edge Function. It checks the caller's authenticated user and requires `app_metadata.role=admin`.
 
 ## Pagination and expansion
-The gBizINFO search API supports pages 1–10 and up to 5,000 records per page. Do not request the maximum by default. Start with limit 100, validate results and request additional pages deliberately. A scheduled incremental sync should be added only after the token is configured and request frequency is confirmed against the current gBizINFO terms.
+The gBizINFO search API supports pages 1–10 and up to 5,000 records per page. Do not request the maximum by default. Start with limit 100, validate results and request additional pages deliberately. A scheduled incremental sync is not active yet. Add it only after the token is configured, the first cloud sync succeeds and request frequency is confirmed against the current gBizINFO terms.
 
 ## Review and publication
 Candidate statuses:
