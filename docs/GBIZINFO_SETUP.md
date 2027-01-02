@@ -1,0 +1,45 @@
+# gBizINFO integration — setup and operating procedure
+
+## Current state
+- The private table `public.business_directory_candidates` is used for source records and human review.
+- The public marketplace tables remain separate. gBizINFO candidates are never public automatically.
+- Initial Chugoku pilot imported 96 active candidate records: Tottori 18, Shimane 19, Okayama 20, Hiroshima 20, Yamaguchi 19.
+- Supabase Edge Function: `gbizinfo-sync` (JWT verification enabled).
+- Admin Center section: `Empresas gBizINFO`.
+
+## One-time secret configuration
+The API token must never be committed to Git or pasted into a chat.
+
+1. Open Supabase Dashboard for project `ixkiyuaeijmitwlubcdh`.
+2. Open **Project Settings → Edge Functions → Secrets**.
+3. Add secret:
+   - Name: `GBIZINFO_API_TOKEN`
+   - Value: the private API token issued by gBizINFO for this account.
+4. Save the secret. Do not put it in any `.env.example`, migration, database row, browser storage, or source file.
+
+## Run a manual sync
+1. Sign in to the MaisuApp Preview with an administrator account.
+2. Open `/admin`.
+3. Select **Empresas gBizINFO**.
+4. Click **Sincronizar 5 províncias**.
+
+The current UI syncs page 1 with up to 100 records per prefecture for codes 31–35. The API query filters commercial legal-entity types and records with activity data. Closed records are skipped.
+
+The function uses Supabase service-role access only inside the Edge Function. It checks the caller's authenticated user and requires `app_metadata.role=admin`.
+
+## Pagination and expansion
+The gBizINFO search API supports pages 1–10 and up to 5,000 records per page. Do not request the maximum by default. Start with limit 100, validate results and request additional pages deliberately. A scheduled incremental sync should be added only after the token is configured and request frequency is confirmed against the current gBizINFO terms.
+
+## Review and publication
+Candidate statuses:
+- `pending`: not yet reviewed.
+- `relevant`: human reviewer confirmed this business is a plausible fit for a MaisuApp category; this does not publish it.
+- `needs_enrichment`: further independent research is required.
+- `not_relevant`: not suitable for the service directory.
+
+A future public listing must require separate checks for current activity, service relevance, category, publication rights, and business claim/verification. Do not copy personal contacts or assume that a corporate record proves a consumer service exists.
+
+## Source documentation
+- API guide: https://content.info.gbiz.go.jp/api/index.html
+- API Swagger: https://api.info.gbiz.go.jp/hojin/swagger-ui/index.html
+- API/data download terms: https://help.info.gbiz.go.jp/hc/ja/articles/4999421139102-API-%E3%83%87%E3%83%BC%E3%82%BF%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84
