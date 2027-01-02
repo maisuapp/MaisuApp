@@ -17,12 +17,14 @@ type Audit = {
   details: Record<string, unknown>; created_at: string;
 };
 type Service = { id: string; provider_id: string; service_name: string; category: string; description: string; service_area: string; status: "pending" | "approved" | "rejected" | "suspended"; is_active: boolean; created_at: string };
-type Section = "overview" | "providers" | "services" | "users" | "analytics" | "finance" | "marketing" | "support" | "settings";
+type DirectoryCandidate = { id: string; corporate_number: string; company_name: string; company_name_en: string | null; postal_code: string | null; prefecture_code: string; address: string; corporate_status: string | null; activity_count: number; review_status: "pending" | "relevant" | "not_relevant" | "needs_enrichment"; service_category: string | null; review_notes: string | null; source_updated_at: string | null; created_at: string };
+type Section = "overview" | "providers" | "services" | "directory" | "users" | "analytics" | "finance" | "marketing" | "support" | "settings";
 
 const sections: { id: Section; label: string; icon: string }[] = [
   { id: "overview", label: "Visão geral", icon: "▦" },
   { id: "providers", label: "Profissionais", icon: "◇" },
   { id: "services", label: "Serviços publicados", icon: "▤" },
+  { id: "directory", label: "Empresas gBizINFO", icon: "⌕" },
   { id: "users", label: "Usuários", icon: "♙" },
   { id: "analytics", label: "Analytics e tráfego", icon: "↗" },
   { id: "finance", label: "Financeiro", icon: "¥" },
@@ -39,6 +41,8 @@ export default function AdminPage() {
   const [section, setSection] = useState<Section>("overview");
   const [applications, setApplications] = useState<Application[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [directoryCandidates, setDirectoryCandidates] = useState<DirectoryCandidate[]>([]);
+  const [candidateStatusFilter, setCandidateStatusFilter] = useState("pending");
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [audit, setAudit] = useState<Audit[]>([]);
   const [error, setError] = useState("");
@@ -61,11 +65,12 @@ export default function AdminPage() {
     }
     setAdminId(user.id);
     setAuthorized(true);
-    const [appResult, profileResult, auditResult, serviceResult] = await Promise.all([
+    const [appResult, profileResult, auditResult, serviceResult, candidateResult] = await Promise.all([
       supabase.from("provider_applications").select("id,user_id,business_name,category,city,description,contact_phone,status,created_at").order("created_at", { ascending: false }),
       supabase.from("profiles").select("id,full_name,email,phone,account_type,acquisition_source,campaign_code,created_at").order("created_at", { ascending: false }).limit(500),
       supabase.from("admin_audit_logs").select("id,action,entity_type,entity_id,details,created_at").order("created_at", { ascending: false }).limit(12),
       supabase.from("provider_services").select("id,provider_id,service_name,category,description,service_area,status,is_active,created_at").order("created_at", { ascending: false }),
+      supabase.from("business_directory_candidates").select("id,corporate_number,company_name,company_name_en,postal_code,prefecture_code,address,corporate_status,activity_count,review_status,service_category,review_notes,source_updated_at,created_at").order("prefecture_code").order("company_name").limit(1000),
     ]);
     if (appResult.error) setError(appResult.error.message);
     else setApplications((appResult.data ?? []) as Application[]);
@@ -75,6 +80,8 @@ export default function AdminPage() {
     else setAudit((auditResult.data ?? []) as Audit[]);
     if (serviceResult.error) setError(serviceResult.error.message);
     else setServices((serviceResult.data ?? []) as Service[]);
+    if (candidateResult.error) setError(candidateResult.error.message);
+    else setDirectoryCandidates((candidateResult.data ?? []) as DirectoryCandidate[]);
     setLoading(false);
   }, [supabase]);
 
@@ -118,6 +125,25 @@ export default function AdminPage() {
     setBusyId("");
   }
 
+  async function updateCandidateReview(row: DirectoryCandidate, review_status: DirectoryCandidate["review_status"]) {
+    if (!supabase || !adminId) return;
+    setBusyId(row.id); setError(""); setNotice("");
+    const { error: updateError } = await supabase.from("business_directory_candidates")
+      .update({ review_status, reviewed_by: adminId, reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", row.id);
+    if (updateError) setError(updateError.message);
+    else {
+      const { error: logError } = await supabase.from("admin_audit_logs").insert({
+        actor_user_id: adminId, action: "gbizinfo_candidate_reviewed", entity_type: "business_directory_candidate",
+        entity_id: row.id, details: { corporate_number: row.corporate_number, company_name: row.company_name, review_status },
+      });
+      if (logError) setError("Triagem salva, mas o histórico falhou: " + logError.message);
+      else setNotice("Triagem registrada. A empresa continua fora do catálogo público até uma etapa de publicação separada.");
+      await refresh();
+    }
+    setBusyId("");
+  }
+
   async function updateServiceStatus(row: Service, status: Service["status"]) {
     if (!supabase || !adminId) return;
     setBusyId(row.id); setError(""); setNotice("");
@@ -137,6 +163,7 @@ export default function AdminPage() {
 
   const pending = applications.filter(row => row.status === "pending").length;
   const approved = applications.filter(row => row.status === "approved").length;
+  const pendingCandidates = directoryCandidates.filter(row => row.review_status === "pending").length;
   const customers = profiles.filter(row => row.account_type === "customer").length;
   const providers = profiles.filter(row => row.account_type === "provider").length;
   const partnerCustomers = profiles.filter(row => row.account_type === "customer" && row.campaign_code === "partner_shimane_2027").length;
@@ -147,6 +174,10 @@ export default function AdminPage() {
   const filteredProfiles = useMemo(() => profiles.filter(row =>
     [row.full_name, row.email ?? "", row.phone ?? "", row.account_type].join(" ").toLowerCase().includes(search.toLowerCase())
   ), [profiles, search]);
+  const filteredCandidates = useMemo(() => directoryCandidates.filter(row =>
+    (candidateStatusFilter === "all" || row.review_status === candidateStatusFilter) &&
+    [row.company_name, row.company_name_en ?? "", row.corporate_number, row.address, row.prefecture_code].join(" ").toLowerCase().includes(search.toLowerCase())
+  ), [directoryCandidates, candidateStatusFilter, search]);
 
   if (loading) return <main className="admin-shell"><div className="admin-loading">Carregando MaisuApp Admin Center...</div></main>;
   if (!authorized) return <main className="admin-shell"><div className="admin-access"><span className="admin-brand-mini">MAISUAPP · ADMIN</span><h1>Acesso restrito</h1><p>Entre com a conta administrativa para abrir o painel de gestão.</p><a className="admin-primary" href="/?admin_login=1">Entrar como administrador</a><a className="admin-access-back" href="/">Voltar ao MaisuApp</a></div></main>;
@@ -155,7 +186,7 @@ export default function AdminPage() {
     <aside className="admin-sidebar">
       <a className="admin-brand" href="/"><span className="admin-brand-symbol">M</span><span>MaisuApp<small>ADMIN CENTER</small></span></a>
       <div className="admin-nav-label">GESTÃO DA PLATAFORMA</div>
-      <nav>{sections.map(item => <button key={item.id} className={section === item.id ? "admin-nav-item active" : "admin-nav-item"} onClick={() => { setSection(item.id); setSearch(""); }}><span>{item.icon}</span>{item.label}{item.id === "providers" && pending > 0 && <b>{pending}</b>}</button>)}</nav>
+      <nav>{sections.map(item => <button key={item.id} className={section === item.id ? "admin-nav-item active" : "admin-nav-item"} onClick={() => { setSection(item.id); setSearch(""); }}><span>{item.icon}</span>{item.label}{item.id === "providers" && pending > 0 && <b>{pending}</b>}{item.id === "directory" && pendingCandidates > 0 && <b>{pendingCandidates}</b>}</button>)}</nav>
       <div className="admin-sidebar-bottom"><span className="admin-online-dot"/> Sistema conectado <a href="/">← Voltar ao site</a></div>
     </aside>
 
@@ -171,7 +202,9 @@ export default function AdminPage() {
             <article className="admin-kpi"><span>Usuários cadastrados</span><strong>{profiles.length}</strong><small>{customers} clientes · {providers} profissionais</small></article>
             <article className="admin-kpi"><span>Profissionais aprovados</span><strong>{approved}</strong><small>Perfis liberados para publicação</small></article>
             <article className="admin-kpi"><span>Aguardando análise</span><strong>{pending}</strong><small>Solicitações pendentes</small></article>
-            <article className="admin-kpi"><span>Solicitações totais</span><strong>{applications.length}</strong><small>Todos os status</small></article><article className="admin-kpi"><span>Clientes — parceiro Shimane</span><strong>{partnerCustomers}</strong><small>Cadastros voluntários atribuídos à campanha</small></article>
+            <article className="admin-kpi"><span>Solicitações totais</span><strong>{applications.length}</strong><small>Todos os status</small></article>
+            <article className="admin-kpi"><span>Empresas gBizINFO</span><strong>{directoryCandidates.length}</strong><small>{pendingCandidates} aguardando triagem</small></article>
+            <article className="admin-kpi"><span>Clientes — parceiro Shimane</span><strong>{partnerCustomers}</strong><small>Cadastros voluntários atribuídos à campanha</small></article>
           </div>
           <div className="admin-overview-grid">
             <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Últimas solicitações</h2><p>Cadastros profissionais recentes</p></div><button onClick={() => setSection("providers")}>Ver todos →</button></div>
@@ -194,6 +227,35 @@ export default function AdminPage() {
           <div className="admin-page-heading"><div><span className="admin-eyebrow">CATÁLOGO E QUALIDADE</span><h1>Serviços publicados</h1><p>Analise cada anúncio enviado pelos profissionais antes da publicação.</p></div></div>
           <div className="admin-user-summary"><div><b>{services.length}</b><span>Serviços cadastrados</span></div><div><b>{services.filter(x => x.status === "pending").length}</b><span>Aguardando análise</span></div><div><b>{services.filter(x => x.status === "approved").length}</b><span>Aprovados</span></div></div>
           <div className="admin-provider-list">{services.length ? services.map(row => <article className="admin-provider-card" key={row.id}><div className="admin-provider-top"><div><h2>{row.service_name}</h2><span>{row.category} · {row.service_area}</span></div><span className={"admin-status status-" + row.status}>{row.status}</span></div><p>{row.description}</p><small>Prestador: {row.provider_id.slice(0,8)}… · {row.is_active ? "Anúncio ativo" : "Anúncio pausado"} · {new Date(row.created_at).toLocaleString("pt-BR")}</small><div className="admin-actions"><button disabled={busyId === row.id} onClick={() => void updateServiceStatus(row,"approved")}>Aprovar</button><button disabled={busyId === row.id} onClick={() => void updateServiceStatus(row,"rejected")}>Rejeitar</button><button disabled={busyId === row.id} onClick={() => void updateServiceStatus(row,"suspended")}>Suspender</button>{row.status !== "pending" && <button disabled={busyId === row.id} onClick={() => void updateServiceStatus(row,"pending")}>Voltar para análise</button>}</div></article>) : <div className="admin-empty">Nenhum serviço cadastrado ainda.</div>}</div>
+        </>}
+
+        {section === "directory" && <>
+          <div className="admin-page-heading"><div><span className="admin-eyebrow">FONTE OFICIAL · METI / GBIZINFO</span><h1>Empresas candidatas</h1><p>Registros empresariais de Chūgoku para triagem. Nenhuma empresa desta fila aparece automaticamente no catálogo público.</p></div></div>
+          <div className="admin-user-summary">
+            <div><b>{directoryCandidates.length}</b><span>Candidatos importados</span></div>
+            <div><b>{pendingCandidates}</b><span>Aguardando triagem</span></div>
+            <div><b>{directoryCandidates.filter(x => x.review_status === "relevant").length}</b><span>Potencial confirmado</span></div>
+            <div><b>{directoryCandidates.filter(x => x.review_status === "needs_enrichment").length}</b><span>Pesquisar melhor</span></div>
+          </div>
+          <div className="admin-filterbar">
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar empresa,法人番号, cidade ou endereço..." />
+            <select value={candidateStatusFilter} onChange={e => setCandidateStatusFilter(e.target.value)}>
+              <option value="pending">Aguardando triagem</option><option value="relevant">Potencial confirmado</option><option value="needs_enrichment">Pesquisar melhor</option><option value="not_relevant">Não relevante</option><option value="all">Todos os status</option>
+            </select>
+          </div>
+          <div className="admin-provider-list">{filteredCandidates.length ? filteredCandidates.map(row => <article className="admin-provider-card" key={row.id}>
+            <div className="admin-provider-top"><div><h2>{row.company_name}</h2><span>{row.prefecture_code} · {row.address}</span></div><span className={"admin-status status-" + (row.review_status === "relevant" ? "approved" : row.review_status === "not_relevant" ? "rejected" : row.review_status === "needs_enrichment" ? "suspended" : "pending")}>{row.review_status === "pending" ? "Aguardando triagem" : row.review_status === "relevant" ? "Potencial confirmado" : row.review_status === "not_relevant" ? "Não relevante" : "Pesquisar melhor"}</span></div>
+            {row.company_name_en && <p>{row.company_name_en}</p>}
+            <small>法人番号: {row.corporate_number} · CEP: {row.postal_code || "—"} · Atividades gBizINFO: {row.activity_count} · Atualização da fonte: {row.source_updated_at ? new Date(row.source_updated_at).toLocaleDateString("ja-JP") : "—"}</small>
+            {row.corporate_status && row.corporate_status !== "-" && <small>Situação cadastral informada pela fonte: {row.corporate_status}</small>}
+            {row.review_notes && <p>{row.review_notes}</p>}
+            <div className="admin-actions">
+              <button disabled={busyId === row.id || row.review_status === "relevant"} onClick={() => void updateCandidateReview(row,"relevant")}>Marcar potencial</button>
+              <button disabled={busyId === row.id || row.review_status === "needs_enrichment"} onClick={() => void updateCandidateReview(row,"needs_enrichment")}>Pesquisar melhor</button>
+              <button disabled={busyId === row.id || row.review_status === "not_relevant"} onClick={() => void updateCandidateReview(row,"not_relevant")}>Não é prestador</button>
+            </div>
+          </article>) : <div className="admin-empty">Nenhum candidato corresponde ao filtro.</div>}</div>
+          <p className="admin-footnote">Fonte: gBizINFO / METI. A presença no cadastro empresarial e a existência de informações de atividade não comprovam que a empresa presta serviços ao consumidor. A publicação exige verificação independente, classificação e revisão dos direitos de uso.</p>
         </>}
 
         {section === "users" && <>
