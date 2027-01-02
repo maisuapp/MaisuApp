@@ -1,21 +1,23 @@
 <?php
 
-ini_set('display_errors', '1');
-ini_set('display_startup_errors', '1');
+declare(strict_types=1);
+
+ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
+ini_set('log_errors', '1');
 error_reporting(E_ALL);
 
-// Diagnostics endpoint to test runtime health
-if (isset($_GET['test']) || (isset($_SERVER['REQUEST_URI']) && strpos($_SERVER['REQUEST_URI'], '/vercel-test') !== false)) {
-    header('Content-Type: text/plain; charset=utf-8');
-    echo "MaisuApp Vercel PHP Diagnostic:\n";
-    echo "PHP Version: " . phpversion() . "\n";
-    echo "Loaded extensions: " . implode(', ', get_loaded_extensions()) . "\n";
-    echo "Tmp directory writable: " . (is_writable('/tmp') ? 'YES' : 'NO') . "\n";
-    echo "Memory Limit: " . ini_get('memory_limit') . "\n";
-    exit(0);
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+
+if (!getenv('APP_KEY')) {
+    error_log('MaisuApp bootstrap blocked: APP_KEY is not configured.');
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['message' => 'Application configuration is incomplete.']);
+    exit;
 }
 
-// Ensure required temporary storage directories exist for Vercel Serverless
 $storageDirs = [
     '/tmp/storage/framework/views',
     '/tmp/storage/framework/cache/data',
@@ -25,24 +27,20 @@ $storageDirs = [
 ];
 
 foreach ($storageDirs as $dir) {
-    if (!is_dir($dir)) {
-        @mkdir($dir, 0777, true);
+    if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+        error_log('MaisuApp could not create runtime directory: ' . $dir);
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['message' => 'Application storage is unavailable.']);
+        exit;
     }
-}
-
-// Ensure critical environment variables exist
-if (empty($_ENV['APP_KEY']) && empty(getenv('APP_KEY'))) {
-    $_ENV['APP_KEY'] = 'base64:Uw/BK+G6f0msrdQcHP3ooj8ftPIfCu8g7ojSRqHlaho=';
-    putenv('APP_KEY=base64:Uw/BK+G6f0msrdQcHP3ooj8ftPIfCu8g7ojSRqHlaho=');
 }
 
 try {
     require __DIR__ . '/../public/index.php';
-} catch (\Throwable $e) {
+} catch (Throwable $e) {
+    error_log('MaisuApp runtime failure: ' . get_class($e) . ': ' . $e->getMessage());
     http_response_code(500);
-    header('Content-Type: text/plain; charset=utf-8');
-    echo "=== MaisuApp Vercel Runtime Exception ===\n";
-    echo get_class($e) . ': ' . $e->getMessage() . "\n\n";
-    echo "File: " . $e->getFile() . ':' . $e->getLine() . "\n\n";
-    echo "Stack Trace:\n" . $e->getTraceAsString();
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['message' => 'Service temporarily unavailable.']);
 }

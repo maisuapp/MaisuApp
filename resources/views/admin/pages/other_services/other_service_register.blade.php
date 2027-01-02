@@ -150,7 +150,7 @@
 @endsection
 @section('page-js')
     @php $map_key = \App\model\GeneralSettings::first() @endphp
-    <script src="//maps.googleapis.com/maps/api/js?key={{ isset($map_key)? ($map_key->map_key != Null) ? $map_key->map_key : 'AIzaSyDlDQ2_7bCJJ-hAsIpzJB5RV5blrWyRBsY' : 'AIzaSyDlDQ2_7bCJJ-hAsIpzJB5RV5blrWyRBsY' }}&libraries=places"></script>
+    <script src="//maps.googleapis.com/maps/api/js?key={{ isset($map_key)? ($map_key->map_key != Null) ? $map_key->map_key : '{{ config('services.google_maps.api_key') }}' : '{{ config('services.google_maps.api_key') }}' }}&libraries=places"></script>
     <script>
         function initialize() {
                     @if(isset($store_details))

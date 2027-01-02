@@ -1,42 +1,40 @@
-/*
- Give the service worker access to Firebase Messaging.
- Note that you can only use Firebase Messaging here. Other Firebase libraries
- are not available in the service worker.
-*/
-
+/* Firebase web configuration is served by the backend from deployment environment variables. */
 importScripts('https://www.gstatic.com/firebasejs/8.7.1/firebase-app.js');
 importScripts('https://www.gstatic.com/firebasejs/8.7.1/firebase-messaging.js');
 
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-/*
- Initialize the Firebase app in the service worker by passing in
- your app's Firebase config object.
- https://firebase.google.com/docs/web/setup#config-object
-*/
+self.addEventListener('install', event => self.skipWaiting());
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
-firebase.initializeApp({
-    apiKey: "AIzaSyBOkv8tfNQdoMpTXcUBiLlFGuM7w1OzErs",
-    authDomain: "maisuapp-91580.firebaseapp.com",
-    databaseURL: "https://maisuapp-91580-default-rtdb.firebaseio.com",
-    projectId: "maisuapp-91580",
-    storageBucket: "maisuapp-91580.appspot.com",
-    messagingSenderId: "285766204011",
-    appId: "1:285766204011:web:424d0d988f099307834f2e",
-    measurementId: "G-JK7S79PS91"
-});
+const firebaseReady = fetch('/api/firebase-web-config', { cache: 'no-store' })
+  .then(response => {
+    if (!response.ok) throw new Error('Firebase web messaging is not configured.');
+    return response.json();
+  })
+  .then(config => {
+    if (!config || !config.apiKey || !config.projectId) {
+      throw new Error('Firebase web configuration is incomplete.');
+    }
+    firebase.initializeApp(config);
+    const messaging = firebase.messaging();
+    messaging.onBackgroundMessage(payload => {
+      const notification = payload && payload.notification ? payload.notification : {};
+      const data = payload && payload.data ? payload.data : {};
+      const title = notification.title || data.title || 'MaisuApp';
+      const options = {
+        body: notification.body || data.body || '',
+        icon: '/favicon.ico',
+        data: { url: data.url || '/' }
+      };
+      return self.registration.showNotification(title, options);
+    });
+    return true;
+  })
+  .catch(() => false);
 
-/*
- Retrieve an instance of Firebase Messaging so that it can handle background messages.
-*/
-const messaging = firebase.messaging();
-
-messaging.onBackgroundMessage((payload) => {
-    console.log('[firebase-messaging-sw.js] Received background message ', payload);
-    const notificationTitle = payload.notification.title;
-    const notificationOptions = {
-        body: payload.notification.body,
-        // icon: payload.notification.icon,
-    };
-    self.registration.showNotification(notificationTitle,
-        notificationOptions);
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = event.notification.data && event.notification.data.url
+    ? event.notification.data.url
+    : '/';
+  event.waitUntil(clients.openWindow(target));
 });

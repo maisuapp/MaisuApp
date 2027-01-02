@@ -38,7 +38,7 @@ class Kernel extends HttpKernel
         ],
 
         'api' => [
-            'throttle:6000,1',
+            'throttle:120,1',
             'bindings',
         ],
     ];
@@ -67,6 +67,9 @@ class Kernel extends HttpKernel
 
 
         'setLocaleLang' => \App\Http\Middleware\SetLocalLang::class,
+        'webhook.secret' => \App\Http\Middleware\ValidateWebhookSecret::class,
+        'webhook.hmac' => \App\Http\Middleware\VerifyWebhookSignature::class,
+        'reputation.gate' => \App\Http\Middleware\ReputationGate::class,
     ];
 
     /**

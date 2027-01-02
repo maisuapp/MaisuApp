@@ -82,18 +82,10 @@
     <script>
         // Your web app's Firebase configuration
         // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-        const firebaseConfig = {
-            apiKey: "AIzaSyBOkv8tfNQdoMpTXcUBiLlFGuM7w1OzErs",
-            authDomain: "maisuapp-91580.firebaseapp.com",
-            databaseURL: "https://maisuapp-91580-default-rtdb.firebaseio.com",
-            projectId: "maisuapp-91580",
-            storageBucket: "maisuapp-91580.appspot.com",
-            messagingSenderId: "285766204011",
-            appId: "1:285766204011:web:424d0d988f099307834f2e",
-            measurementId: "G-JK7S79PS91"
-        };
-        // Initialize Firebase
-        firebase.initializeApp(firebaseConfig);
+        const firebaseConfig = @json(config('services.firebase.web'));
+        if (firebaseConfig && firebaseConfig.apiKey) {
+            firebase.initializeApp(firebaseConfig);
+        }
 
     </script>
 </head>
@@ -185,7 +177,7 @@
 <script type="text/javascript" src="{{ asset('assets/js/vertical-layout.min.js')}}"></script>
 <script type="text/javascript" src="{{ asset('assets/js/sweetalert.min.js') }}"></script>
 <script type="text/javascript" src="{{ asset('assets/js/jquery.bootstrap-growl.min.js')}}"></script>
-{{--<script src="//maps.googleapis.com/maps/api/js?key=AIzaSyC703aCvZmrdfFlNxArFXzBL_OBNuF4AC4&libraries=places"></script>--}}
+{{--<script src="//maps.googleapis.com/maps/api/js?key={{ config('services.google_maps.api_key') }}&libraries=places"></script>--}}
 <script type="text/javascript" src="{{ asset('assets/js/custom.js')}}"></script>
 <script>
     $("[data-toggle='tooltip']").click(function () {

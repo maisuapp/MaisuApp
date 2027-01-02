@@ -3184,10 +3184,21 @@ class UserClassApi
     {
 //        $general_settings = GeneralSettings::query()->select('map_key')->first();
 //        $map_key = trim($general_settings->map_key);
-        $map_key = "AIzaSyBMGPhIDJy8aOePdHmxsWztcZCorr9BhG4";
-        $details = "https://maps.googleapis.com/maps/api/directions/json?origin=" . $origin . "&destination=" . $destination . "&mode=DRIVING&key=" . $map_key;
-        //$details = "https://maps.googleapis.com/maps/api/directions/json?origin=Rajkot,India,360001&waypoints=optimize:true|via:22.222,70.222|via:22.222,70.222via:22.222,70.222&destination=22.222,70.222&mode=DRIVING&key=".$map_key;
-        $json = file_get_contents($details);
+                $map_key = config('services.google_maps.api_key');
+        if (!$map_key) {
+            return json_encode(['status' => 'REQUEST_DENIED', 'error_message' => 'Google Maps API key is not configured.']);
+        }
+        $details = 'https://maps.googleapis.com/maps/api/directions/json?' . http_build_query([
+            'origin' => $origin,
+            'destination' => $destination,
+            'mode' => 'DRIVING',
+            'key' => $map_key,
+        ]);
+        $context = stream_context_create(['http' => ['timeout' => 8]]);
+        $json = @file_get_contents($details, false, $context);
+        if ($json === false) {
+            return json_encode(['status' => 'UNKNOWN_ERROR', 'error_message' => 'Google Maps request failed.']);
+        }
         return $json;
     }
     public function checkDeliveryCharge($order_distance=0,$service_category_id=0)

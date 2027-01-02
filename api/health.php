@@ -1,6 +1,13 @@
 <?php
-header('Content-Type: text/plain; charset=utf-8');
-echo "MaisuApp PHP Serverless OK\n";
-echo "PHP Version: " . phpversion() . "\n";
-echo "OS: " . PHP_OS . "\n";
-echo "Loaded Extensions: " . implode(', ', get_loaded_extensions()) . "\n";
+
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+
+http_response_code(200);
+echo json_encode([
+    'status' => 'ok',
+    'service' => 'maisuapp'
+]);

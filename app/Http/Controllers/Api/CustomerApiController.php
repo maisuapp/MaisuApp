@@ -1722,51 +1722,65 @@ class CustomerApiController extends Controller
 
     public function postFirebaseSecurityRules(Request $request)
     {
-        $general_settings = GeneralSettings::select('map_key')->first();
-        if ($general_settings == Null || $general_settings->map_key == Null) {
-            return "";
+        $generalSettings = GeneralSettings::select('map_key')->first();
+        $mapKey = config('services.google_maps.api_key')
+            ?: ($generalSettings ? $generalSettings->map_key : null);
+
+        if (!$mapKey) {
+            return response()->json(['status' => 0, 'message' => 'Google Maps is not configured.'], 503);
         }
 
-        $server_key = "AIzaSyC17S8daiq4q8ySSQGvlvj3adp97tyiAqU";
-        $url = $request->get('url');
-        if ($url == Null) {
-            return "";
+        $url = $request->input('url');
+        if (!is_string($url) || strlen($url) > 2048) {
+            return response()->json(['status' => 0, 'message' => 'Invalid Maps request URL.'], 422);
         }
-        //$fcmUrl = $url . $server_key . "&components=country:ph";
-        $fcmUrl = $url . $server_key;
-        $final_url = str_replace(' ', '%20', $fcmUrl);
 
-        //$url2 = parse_url($fcmUrl);
-        //\Log::info("url");
-        //\Log::info($url2);
-        //$scheme = $url2["scheme"];
-        //$host = $url2["host"];
-        //$path = $url2["path"];
-        //$url3 = str_replace(' ', '%20', $url2["query"]);
-        //$query1 = $url3;
-        //$final_url= $scheme."://".$host.$path."?".$query1;
+        $parts = parse_url($url);
+        $path = is_array($parts) ? ($parts['path'] ?? '') : '';
+        $allowedPath = preg_match('#^/maps/api/(directions|geocode|place|distancematrix)/#', $path) === 1;
 
-        $fcmData = [];
-        $headers = [
-//            'Authorization: key=' . $server_key,
-            'Content-Type: application/json'
-        ];
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $final_url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($fcmData));
+        if (
+            !is_array($parts) ||
+            strtolower($parts['scheme'] ?? '') !== 'https' ||
+            strtolower($parts['host'] ?? '') !== 'maps.googleapis.com' ||
+            isset($parts['user']) ||
+            isset($parts['pass']) ||
+            (isset($parts['port']) && (int) $parts['port'] !== 443) ||
+            !$allowedPath
+        ) {
+            return response()->json(['status' => 0, 'message' => 'Only approved Google Maps API endpoints are allowed.'], 422);
+        }
+
+        $query = [];
+        parse_str($parts['query'] ?? '', $query);
+        $query['key'] = $mapKey;
+        $finalUrl = 'https://maps.googleapis.com' . $path . '?' . http_build_query($query);
+
+        $ch = curl_init($finalUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 8,
+            CURLOPT_FOLLOWLOCATION => false,
+        ]);
+
         $result = curl_exec($ch);
+        $httpStatus = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         curl_close($ch);
 
+        if ($result === false) {
+            return response()->json(['status' => 0, 'message' => 'Google Maps request failed.'], 502);
+        }
+
         $response = json_decode($result, true);
+        if (!is_array($response)) {
+            return response()->json(['status' => 0, 'message' => 'Google Maps returned an invalid response.'], 502);
+        }
 
-
-        return $response;
+        return response()->json($response, $httpStatus >= 400 ? 502 : 200);
     }
-
     public function getHomePageBanner(Request $request){
         $validator = Validator::make($request->all(), [
             "user_id" => "required|numeric",
