@@ -20,6 +20,8 @@ create unique index if not exists gbizinfo_sync_runs_single_running_idx
   on public.gbizinfo_sync_runs ((status)) where status='running';
 create index if not exists gbizinfo_sync_runs_started_at_idx
   on public.gbizinfo_sync_runs(started_at desc);
+create index if not exists gbizinfo_sync_runs_requested_by_idx
+  on public.gbizinfo_sync_runs(requested_by);
 
 alter table public.gbizinfo_sync_runs enable row level security;
 revoke all on table public.gbizinfo_sync_runs from anon, authenticated;
