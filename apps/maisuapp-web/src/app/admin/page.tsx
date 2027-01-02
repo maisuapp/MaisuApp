@@ -43,6 +43,7 @@ export default function AdminPage() {
   const [services, setServices] = useState<Service[]>([]);
   const [directoryCandidates, setDirectoryCandidates] = useState<DirectoryCandidate[]>([]);
   const [candidateStatusFilter, setCandidateStatusFilter] = useState("pending");
+  const [syncBusy, setSyncBusy] = useState(false);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [audit, setAudit] = useState<Audit[]>([]);
   const [error, setError] = useState("");
@@ -123,6 +124,22 @@ export default function AdminPage() {
       await refresh();
     }
     setBusyId("");
+  }
+
+  async function syncGbizInfo() {
+    if (!supabase || syncBusy) return;
+    setSyncBusy(true); setError(""); setNotice("");
+    const { data, error: syncError } = await supabase.functions.invoke("gbizinfo-sync", {
+      body: { prefectures: ["31", "32", "33", "34", "35"], page: 1, limit: 100 },
+    });
+    if (syncError) setError(syncError.message);
+    else if (data?.error) setError(data.error);
+    else {
+      setNotice(`Sincronização concluída: ${data.total_imported} candidatos importados/atualizados de ${data.total_fetched} registros consultados.`);
+      setCandidateStatusFilter("pending");
+      await refresh();
+    }
+    setSyncBusy(false);
   }
 
   async function updateCandidateReview(row: DirectoryCandidate, review_status: DirectoryCandidate["review_status"]) {
@@ -230,7 +247,7 @@ export default function AdminPage() {
         </>}
 
         {section === "directory" && <>
-          <div className="admin-page-heading"><div><span className="admin-eyebrow">FONTE OFICIAL · METI / GBIZINFO</span><h1>Empresas candidatas</h1><p>Registros empresariais de Chūgoku para triagem. Nenhuma empresa desta fila aparece automaticamente no catálogo público.</p></div></div>
+          <div className="admin-page-heading"><div><span className="admin-eyebrow">FONTE OFICIAL · METI / GBIZINFO</span><h1>Empresas candidatas</h1><p>Registros empresariais de Chūgoku para triagem. Nenhuma empresa desta fila aparece automaticamente no catálogo público.</p></div><button className="admin-primary" disabled={syncBusy} onClick={() => void syncGbizInfo()}>{syncBusy ? "Sincronizando..." : "↻ Sincronizar 5 províncias"}</button></div>
           <div className="admin-user-summary">
             <div><b>{directoryCandidates.length}</b><span>Candidatos importados</span></div>
             <div><b>{pendingCandidates}</b><span>Aguardando triagem</span></div>
