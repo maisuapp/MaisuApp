@@ -129,36 +129,46 @@ export default function AdminPage() {
   async function syncGbizInfo() {
     if (!supabase || syncBusy) return;
     setSyncBusy(true); setError(""); setNotice("");
-    const { data, error: syncError } = await supabase.functions.invoke("gbizinfo-sync", {
-      body: { prefectures: ["31", "32", "33", "34", "35"], page: 1, limit: 100 },
-    });
-    if (syncError) setError(syncError.message);
-    else if (data?.error) setError(data.error);
-    else {
-      setNotice(`Sincronização concluída: ${data.total_imported} candidatos importados/atualizados de ${data.total_fetched} registros consultados.`);
-      setCandidateStatusFilter("pending");
-      await refresh();
+    try {
+      const { data, error: syncError } = await supabase.functions.invoke("gbizinfo-sync", {
+        body: { prefectures: ["31", "32", "33", "34", "35"], page: 1, limit: 100 },
+      });
+      if (syncError) setError(syncError.message);
+      else if (!data?.ok) {
+        setError(data?.error ?? "A sincronização não foi concluída.");
+        if (data?.results?.length) await refresh();
+      } else {
+        setNotice(`Sincronização concluída: ${data.total_imported} candidatos importados/atualizados de ${data.total_fetched} registros consultados.${data.audit_warning ? " Atenção: o log complementar precisa ser verificado." : ""}`);
+        setCandidateStatusFilter("pending");
+        await refresh();
+      }
+    } catch {
+      setError("Falha ao comunicar com o serviço gBizINFO. Verifique a conexão e tente novamente.");
+    } finally {
+      setSyncBusy(false);
     }
-    setSyncBusy(false);
   }
 
   async function updateCandidateReview(row: DirectoryCandidate, review_status: DirectoryCandidate["review_status"]) {
     if (!supabase || !adminId) return;
     setBusyId(row.id); setError(""); setNotice("");
-    const { error: updateError } = await supabase.from("business_directory_candidates")
-      .update({ review_status, reviewed_by: adminId, reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-      .eq("id", row.id);
-    if (updateError) setError(updateError.message);
-    else {
-      const { error: logError } = await supabase.from("admin_audit_logs").insert({
-        actor_user_id: adminId, action: "gbizinfo_candidate_reviewed", entity_type: "business_directory_candidate",
-        entity_id: row.id, details: { corporate_number: row.corporate_number, company_name: row.company_name, review_status },
+    try {
+      const { error: reviewError } = await supabase.rpc("review_business_directory_candidate", {
+        p_candidate_id: row.id,
+        p_review_status: review_status,
+        p_service_category: row.service_category,
+        p_review_notes: row.review_notes,
       });
-      if (logError) setError("Triagem salva, mas o histórico falhou: " + logError.message);
-      else setNotice("Triagem registrada. A empresa continua fora do catálogo público até uma etapa de publicação separada.");
-      await refresh();
+      if (reviewError) setError(reviewError.message);
+      else {
+        setNotice("Triagem registrada com histórico auditável. A empresa continua fora do catálogo público.");
+        await refresh();
+      }
+    } catch {
+      setError("Não foi possível salvar a triagem. Tente novamente.");
+    } finally {
+      setBusyId("");
     }
-    setBusyId("");
   }
 
   async function updateServiceStatus(row: Service, status: Service["status"]) {
@@ -265,11 +275,22 @@ export default function AdminPage() {
             {row.company_name_en && <p>{row.company_name_en}</p>}
             <small>法人番号: {row.corporate_number} · CEP: {row.postal_code || "—"} · Atividades gBizINFO: {row.activity_count} · Atualização da fonte: {row.source_updated_at ? new Date(row.source_updated_at).toLocaleDateString("ja-JP") : "—"}</small>
             {row.corporate_status && row.corporate_status !== "-" && <small>Situação cadastral informada pela fonte: {row.corporate_status}</small>}
-            {row.review_notes && <p>{row.review_notes}</p>}
+            <div className="admin-candidate-fields">
+              <label>Categoria confirmada após verificação
+                <select value={row.service_category ?? ""} onChange={e => setDirectoryCandidates(prev => prev.map(x => x.id === row.id ? { ...x, service_category: e.target.value || null } : x))}>
+                  <option value="">Selecione uma categoria</option>
+                  {["Casa & reformas","Automotivo","Idiomas & apoio","Tecnologia","Aulas & cursos","Limpeza","Beleza & bem-estar","Transporte","Alimentação","Serviços profissionais","Outros serviços"].map(category => <option key={category} value={category}>{category}</option>)}
+                </select>
+              </label>
+              <label>Notas da verificação
+                <textarea rows={2} maxLength={2000} value={row.review_notes ?? ""} onChange={e => setDirectoryCandidates(prev => prev.map(x => x.id === row.id ? { ...x, review_notes: e.target.value } : x))} placeholder="Site consultado, serviço confirmado, telefone público, data da verificação..."/>
+              </label>
+            </div>
             <div className="admin-actions">
-              <button disabled={busyId === row.id || row.review_status === "relevant"} onClick={() => void updateCandidateReview(row,"relevant")}>Marcar potencial</button>
+              <button disabled={busyId === row.id || row.review_status === "relevant" || !row.service_category} onClick={() => void updateCandidateReview(row,"relevant")}>Confirmar potencial</button>
               <button disabled={busyId === row.id || row.review_status === "needs_enrichment"} onClick={() => void updateCandidateReview(row,"needs_enrichment")}>Pesquisar melhor</button>
               <button disabled={busyId === row.id || row.review_status === "not_relevant"} onClick={() => void updateCandidateReview(row,"not_relevant")}>Não é prestador</button>
+              {row.review_status !== "pending" && <button disabled={busyId === row.id} onClick={() => void updateCandidateReview(row,"pending")}>Voltar para pendente</button>}
             </div>
           </article>) : <div className="admin-empty">Nenhum candidato corresponde ao filtro.</div>}</div>
           <p className="admin-footnote">Fonte: gBizINFO / METI. A presença no cadastro empresarial e a existência de informações de atividade não comprovam que a empresa presta serviços ao consumidor. A publicação exige verificação independente, classificação e revisão dos direitos de uso.</p>
