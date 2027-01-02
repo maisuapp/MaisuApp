@@ -29,3 +29,11 @@ Next.js 16 App Router, React 19, TypeScript, and Supabase SSR. The existing cust
 - Configure AI keys in Vercel Preview environment only after confirming the intended project/environment scope.
 
 Cost estimates are displayed only when the four per-million-token rates are configured from current official provider pricing: OPENAI_INPUT_USD_PER_1M, OPENAI_OUTPUT_USD_PER_1M, GEMINI_INPUT_USD_PER_1M and GEMINI_OUTPUT_USD_PER_1M. No model price is hardcoded.
+
+## OneTap guest trial
+- OneTap silently starts a Supabase anonymous session so a visitor can analyze before registering.
+- A visitor receives one free analysis per anonymous session (best-effort in-memory 24-hour quota); signed-in users retain the existing three-request/5-minute prototype quota.
+- After a result, a guest can open the existing customer sign-up flow. Email confirmation returns to /one-tap when that signup originated there.
+- Enable Authentication > Sign In / Providers > Allow anonymous sign-ins in the Supabase project before testing. Supabase anonymous users are temporary and can be lost when browser storage is cleared; Supabase recommends CAPTCHA/Turnstile and cleanup of old anonymous users.
+- Preview and Production currently share the same Supabase project. Enabling anonymous sign-ins changes that shared Auth configuration; do not enable it on the shared project for public traffic until a dedicated staging Auth/database or explicit production approval is in place.
+- The in-memory quota is not a production abuse-control mechanism. Before public launch, add CAPTCHA/Turnstile and a durable shared rate limiter/cost budget.

@@ -24,7 +24,7 @@ const usage=new Map<string,{count:number;reset:number}>();
 export async function POST(request:NextRequest){try{
 const supabase=await createClient();if(!supabase)return NextResponse.json({error:"Autenticação indisponível neste ambiente."},{status:503});
 const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user)return NextResponse.json({error:"Entre na sua conta MaisuApp para usar o OneTap."},{status:401});
-const now=Date.now(),entry=usage.get(user.id);if(!entry||now>entry.reset)usage.set(user.id,{count:1,reset:now+5*60*1000});else if(entry.count>=3)return NextResponse.json({error:"Limite temporário atingido. Aguarde alguns minutos e tente novamente."},{status:429});else entry.count++;
+const now=Date.now(),entry=usage.get(user.id),guest=Boolean(user.is_anonymous),windowMs=guest?24*60*60*1000:5*60*1000,limit=guest?1:3;if(!entry||now>entry.reset)usage.set(user.id,{count:1,reset:now+windowMs});else if(entry.count>=limit)return NextResponse.json({error:guest?"Sua análise gratuita desta sessão já foi utilizada. Crie uma conta para continuar.":"Limite temporário atingido. Aguarde alguns minutos e tente novamente."},{status:429});else entry.count++;
 const body=await request.json();const {image,mimeType,language="pt",provider="benchmark"}=body??{};
 if(typeof image!=="string"||!/^data:image\/(jpeg|png|webp);base64,/.test(image))return NextResponse.json({error:"Envie uma imagem JPG, PNG ou WebP válida."},{status:400});
 if(!["image/jpeg","image/png","image/webp"].includes(mimeType))return NextResponse.json({error:"Formato não suportado."},{status:415});

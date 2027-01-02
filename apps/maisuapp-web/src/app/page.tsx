@@ -87,15 +87,19 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const t = copy[language];
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     const ref = new URLSearchParams(window.location.search).get("ref");
     if (ref === "partner_shimane_2027") {
       setCampaignCode(ref);
       setAccountType("customer");
     }
+    if (new URLSearchParams(window.location.search).get("signup") === "1") { setAuthMode("signup"); setAccountType("customer"); setShowRegistration(true); }
     if (new URLSearchParams(window.location.search).get("admin_login") === "1") {
       setAuthMode("login");
       setShowRegistration(true);
     }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -145,6 +149,8 @@ export default function Home() {
         if(next && next.startsWith("/") && !next.startsWith("//")){window.location.assign(next);return;}
         window.location.assign(account?.account_type==="provider"?"/professional":"/customer");
       } else {
+        const redirectNext = new URLSearchParams(window.location.search).get("next");
+        const emailRedirectTo = window.location.origin + "/auth/callback" + (redirectNext && redirectNext.startsWith("/") && !redirectNext.startsWith("//") ? "?next=" + encodeURIComponent(redirectNext) : "");
         const metadata = {
           full_name: name.trim(), phone: phone.trim(), account_type: accountType,
           preferred_language: language, acquisition_source: campaignCode ? "partner" : "direct", campaign_code: campaignCode || null,
@@ -153,11 +159,13 @@ export default function Home() {
         };
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(), password,
-          options: { data: metadata, emailRedirectTo: window.location.origin + "/auth/callback" },
+          options: { data: metadata, emailRedirectTo },
         });
         if (error) throw error;
         if (data.session && data.user) {
           await loadAccount(data.user.id);
+          const next = new URLSearchParams(window.location.search).get("next");
+          if (next && next.startsWith("/") && !next.startsWith("//")) { window.location.assign(next); return; }
           setAuthNotice(language === "ja" ? "登録完了。事業者プロフィールは審査待ちです。" : "Cadastro criado. Perfil profissional aguardando análise.");
         } else {
           setRegistrationSent(true);
@@ -221,7 +229,7 @@ export default function Home() {
     <footer className="footer"><Link className="brand brand-footer" href="/" aria-label="MaisuApp"><img className="brand-symbol" src="/brand/maisuapp-icon.png" alt="" /><img className="brand-wordmark" src="/brand/maisuapp-wordmark.png" alt="MaisuApp" /></Link><span>{t.footer}</span><div><a href="#como-funciona">{t.how}</a><a href="mailto:hello@maisuapp.com">{t.contact}</a><span>© 2027 MaisuApp</span></div></footer>
     {showRegistration && <div className="registration-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowRegistration(false); }}><section className="registration-modal account-modal" role="dialog" aria-modal="true" aria-labelledby="registration-title"><button className="registration-close" type="button" onClick={() => setShowRegistration(false)}>×</button>
       <div className="eyebrow eyebrow-muted">MAISUAPP ACCOUNT</div>
-      {currentUser ? <>
+      {currentUser && !currentUser.is_anonymous ? <>
         <h2 id="registration-title">{language === "ja" ? "マイアカウント" : "Minha conta"}</h2>
         <p>{profileName || currentUser.email}</p>
         <div className="account-status"><b>{language === "ja" ? "メール" : "E-mail"}:</b> {currentUser.email}<br/><b>{language === "ja" ? "事業者プロフィール" : "Perfil profissional"}:</b> {providerStatus ? (providerStatus === "pending" ? (language === "ja" ? "審査中" : "Aguardando análise") : providerStatus) : (language === "ja" ? "未登録" : "Não cadastrado")}</div>
