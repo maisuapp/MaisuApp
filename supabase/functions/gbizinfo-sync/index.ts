@@ -64,7 +64,7 @@ Deno.serve(async (req: Request) => {
     if (!Array.isArray(input.prefectures) || input.prefectures.length < 1 || input.prefectures.length > 5) {
       return json(req, { error: "prefectures must be an array containing 1–5 unique codes from 31–35." }, 400);
     }
-    if (!input.prefectures.every((code) => typeof code === "string" && code in PREFECTURES)) {
+    if (!input.prefectures.every((code) => typeof code === "string" && Object.hasOwn(PREFECTURES, code))) {
       return json(req, { error: "Only Chugoku prefecture codes 31–35 are supported." }, 400);
     }
     prefectures = [...new Set(input.prefectures as string[])];
@@ -223,7 +223,8 @@ Deno.serve(async (req: Request) => {
         skipped: records.length - candidates.length,
       });
       totalImported += candidates.length;
-      await admin.from("gbizinfo_sync_runs").update({ results }).eq("id", run.id);
+      const { error: progressError } = await admin.from("gbizinfo_sync_runs").update({ results }).eq("id", run.id);
+      if (progressError) throw new Error("Could not persist sync progress.");
     }
 
     const finishError = await finishRun("completed");
