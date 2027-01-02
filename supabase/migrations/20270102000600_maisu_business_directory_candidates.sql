@@ -31,6 +31,8 @@ create index if not exists business_directory_candidates_region_status_idx
   on public.business_directory_candidates(prefecture_code, review_status);
 create index if not exists business_directory_candidates_name_idx
   on public.business_directory_candidates using gin (to_tsvector('simple', company_name));
+create index if not exists business_directory_candidates_reviewed_by_idx
+  on public.business_directory_candidates(reviewed_by);
 
 alter table public.business_directory_candidates enable row level security;
 revoke all on table public.business_directory_candidates from anon, authenticated;
