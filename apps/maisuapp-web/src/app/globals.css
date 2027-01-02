@@ -82,3 +82,11 @@
   .top-actions{gap:4px}
   .top-actions .login-link,.top-actions .button-small{padding:7px 6px;font-size:9px}
 }
+
+
+/* gBizINFO candidate review fields */
+.admin-candidate-fields{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:14px}
+.admin-candidate-fields label{display:grid;gap:6px;font-size:10px;font-weight:700;color:#6f6278}
+.admin-candidate-fields select,.admin-candidate-fields textarea{width:100%;box-sizing:border-box;border:1px solid #e4dbe8;border-radius:7px;background:#fff;color:#34273d;padding:9px 10px;font:inherit;font-size:11px;outline-color:#7546a0}
+.admin-candidate-fields textarea{resize:vertical;line-height:1.5}
+@media(max-width:650px){.admin-candidate-fields{grid-template-columns:1fr}}
