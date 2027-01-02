@@ -6,21 +6,24 @@ A MaisuApp não deve tentar ser mais um marketplace genérico. O produto deve se
 
 **Promessa:** ajudar pessoas a encontrar soluções confiáveis e ajudar pequenos negócios a serem encontrados, atender melhor e crescer.
 
-A plataforma combina quatro motores:
+A visão de longo prazo combina quatro capacidades, mas elas **não serão construídas simultaneamente**:
 1. **Discover Japan:** guia de empresas, serviços, profissionais e recursos locais.
 2. **Business Growth:** ferramentas simples para presença digital, aquisição de clientes e atendimento.
 3. **Japan Life Guide:** orientação prática e multilíngue, baseada em fontes oficiais.
 4. **MaisuApp Connect:** pedidos de serviço, contatos e, mais tarde, transações.
 
+**Foco operacional dos próximos 90 dias:** uma cidade (Izumo), uma categoria de serviço escolhida após entrevistas, um segmento principal de clientes e um fluxo concierge de solicitação → indicação → resposta. As demais capacidades ficam no roadmap até existir demanda comprovada.
+
 ## Posicionamento e entrada no mercado
 
 - **Mercado final:** residentes e empreendedores no Japão, sem limitação por nacionalidade.
-- **Mercado inicial:** Izumo/Matsue e a região de Chūgoku.
-- **Segmentos iniciais a testar:** serviços residenciais e manutenção, serviços automotivos, apoio linguístico/documental e pequenos negócios que precisam melhorar sua presença digital.
-- **Públicos iniciais:** residentes que procuram soluções locais e pequenos negócios que precisam de mais visibilidade e melhor atendimento.
-- **Expansão nacional:** somente após validar aquisição, conversão e retenção em pelo menos uma região e duas categorias.
+- **Mercado inicial:** Izumo, Shimane.
+- **Cidade piloto:** Izumo. Matsue e as demais províncias ficam fora da operação ativa até a primeira validação.
+- **Categoria piloto:** escolher uma única categoria após auditoria de oferta e entrevistas; as hipóteses a comparar são serviços residenciais/manutenção, automotivo e apoio linguístico/documental.
+- **Segmento principal:** selecionar japoneses ou estrangeiros como público primário com base em solicitações reais; não tentar otimizar a experiência para todos ao mesmo tempo.
+- **Expansão regional/nacional:** somente após comprovar procura, resposta dos prestadores e receita na cidade piloto.
 
-A comunidade estrangeira é um canal inicial e uma vantagem de experiência multilíngue, não o limite do mercado.
+A comunidade estrangeira é uma hipótese de entrada, não o limite do mercado. O teste deve comparar a resposta desse segmento com a de residentes japoneses, usando canais e links rastreáveis, e então escolher um público principal.
 
 ## Diferenciação
 
@@ -44,6 +47,8 @@ Não competir por quantidade bruta de listagens. A diferenciação deve vir de:
 
 ## Ciclos de crescimento
 
+Os ciclos abaixo são mecanismos futuros de distribuição. Nos primeiros 30 dias, testar apenas o ciclo de solicitação e resposta em uma cidade e categoria.
+
 ### 1. Guia útil → tráfego orgânico → descoberta local
 Criar páginas úteis para intenções concretas (ex.: como encontrar um serviço em Izumo, quais documentos são necessários para um procedimento, onde confirmar um apoio oficial). Cada página deve responder à pergunta, mostrar fontes e oferecer uma próxima ação.
 
@@ -56,13 +61,11 @@ Oferecer ferramentas simples: perfil, formulário de contato, resposta multilín
 ### 4. Pedido → resposta → confiança → repetição
 O cliente solicita ajuda, o negócio responde e a plataforma mede a qualidade da conexão. Não lançar pagamentos antes de provar que o fluxo de contato funciona.
 
-## Modelo de receita — por etapas
+## Modelo de receita — uma hipótese por vez
 
-1. **Gratuito:** perfil básico e descoberta.
-2. **Serviço assistido:** configuração de perfil, textos, presença digital e tradução comercial para pequenos negócios. É receita de serviço e fonte de aprendizado.
-3. **Plano profissional:** testar ¥1.980–¥4.980/mês para ferramentas, analytics, múltiplos serviços, formulário e automações, somente após comprovar uso recorrente.
-4. **Leads ou comissão:** testar depois que a atribuição e a qualidade dos contatos forem mensuráveis.
-5. **Patrocínio/afiliados:** somente com identificação clara e relevância para o usuário.
+**Primeiro teste comercial:** serviço assistido de configuração de perfil e presença digital para pequenos negócios. Oferecer a configuração básica gratuitamente a alguns pilotos e cobrar uma taxa única pequena por uma versão assistida, depois de demonstrar valor concreto.
+
+Não construir assinatura SaaS, comissão por lead, pagamentos, patrocínio ou afiliados nos primeiros 30 dias. O plano mensal de ¥1.980–¥4.980 é apenas uma hipótese futura e só deve ser testado quando houver uso recorrente e negócios pedindo recursos adicionais.
 
 Não criar receita baseada em anúncios invasivos antes de existir tráfego e confiança.
 
@@ -80,43 +83,45 @@ Métricas auxiliares:
 - negócios que pagam e continuam pagando;
 - custo de aquisição por negócio e por conexão.
 
-## Plano de validação de 90 dias
+## Plano de validação — 30 dias, depois 60 dias de expansão condicional
 
-### Dias 1–14: qualidade e descoberta
-- Integrar a fila gBizINFO, deduplicar e manter tudo privado até revisão.
-- Triar manualmente 100 empresas de Chūgoku; validar pelo menos 30 em duas cidades.
-- Entrevistar 15 pequenos negócios e 15 residentes.
-- Registrar problemas reais, linguagem usada, alternativas atuais e disposição de pagar.
-- Escolher duas categorias prioritárias com base em procura observada, não preferência interna.
+### Dias 1–7: auditoria de oferta
+- Escolher uma categoria e uma área pequena de Izumo.
+- Auditar os 19 candidatos de Shimane já importados e compará-los com uma busca manual por prestadores reais.
+- Medir a proporção de empresas ativas, acessíveis e realmente voltadas ao consumidor; medir o tempo por verificação.
+- Entrevistar até 5 negócios e 5 residentes nesta primeira semana; ampliar somente se a hipótese continuar promissora.
 
-### Dias 15–30: experiência mínima útil
-- Publicar apenas perfis reivindicados ou verificados.
-- Criar páginas de categoria e cidade com conteúdo original e útil.
-- Implementar busca, filtros, contato e métricas de conversão.
-- Testar com 10 negócios parceiros e 30 residentes.
+### Dias 5–21: teste concierge de demanda
+- Criar uma página simples de solicitação para uma única categoria.
+- Testar links separados para residentes japoneses e estrangeiros, sem misturar os resultados.
+- Atender manualmente cada solicitação e conectar somente a prestadores reais, verificados e que aceitaram receber contatos.
+- Medir conexões qualificadas por semana e respostas em até 48 horas.
 
-### Dias 31–60: ferramenta para negócios
-- Entregar perfil compartilhável, QR code, formulário de contato e apresentação multilíngue.
-- Medir quantos contatos reais cada negócio recebe.
-- Testar um serviço assistido pago com pelo menos cinco negócios.
-- Corrigir os pontos de abandono e de falta de resposta.
+### Dias 10–30: teste de pagamento
+- Abordar 10 negócios reais da categoria/cidade escolhida.
+- Oferecer perfil básico e QR compartilhável; apresentar serviço assistido pago somente depois de demonstrar um contato real ou benefício concreto.
+- Medir quantos negócios respondem, compartilham o link e aceitam pagar uma taxa única.
 
-### Dias 61–90: repetição e monetização
-- Expandir apenas as categorias com sinais de procura.
-- Publicar guias que respondam às perguntas mais frequentes observadas.
-- Testar plano profissional pago com clientes-piloto.
-- Decidir continuar, ajustar ou interromper cada funcionalidade com base nos dados.
+### Dias 31–90: expansão condicionada
+- Se houver solicitações e resposta, ampliar para mais uma categoria ou cidade, uma por vez.
+- Só então construir recursos de assinatura, analytics e automação solicitados pelos próprios negócios.
+- Se não houver conexões reais, parar a expansão de software e mudar categoria, segmento ou canal.
 
-## Critérios de decisão
+## Critérios de decisão e regras de encerramento
 
 A expansão não é medida por quantidade de linhas no banco. É medida por uso e valor:
-- existem buscas reais e repetidas?
-- os perfis recebem contatos?
-- os negócios respondem?
-- os usuários voltam?
-- pelo menos alguns negócios pagam para manter ou ampliar o resultado?
+- **gBizINFO:** se menos de 20% dos registros auditados forem prestadores consumer-facing viáveis, ou a verificação exigir mais de 10 minutos por empresa, parar de ampliar essa fonte e priorizar cadastro voluntário, associações e prospecção direta.
+- **Demanda:** se nenhum dos segmentos testados gerar solicitações qualificadas após duas semanas de distribuição comparável, mudar a categoria ou o problema antes de programar mais.
+- **Resposta:** medir se os negócios respondem a contatos reais em até 48 horas.
+- **Pagamento:** se os negócios não pagarem por uma configuração assistida após receberem um contato real, não construir assinatura SaaS ainda.
+- **Retenção:** verificar se usuários voltam e se empresas continuam usando os perfis.
 
-Se não houver contatos reais, não adicionar mais funcionalidades: investigar demanda, categoria, distribuição e confiança. Se houver uso, mas não pagamento, testar serviço assistido antes de criar mais software.
+Se não houver conexões reais, não adicionar mais funcionalidades: investigar demanda, categoria, distribuição e confiança. Se houver uso, mas não pagamento, testar serviço assistido antes de criar mais software.
+
+
+
+## Limite estrutural da fonte gBizINFO
+A gBizINFO não representa todo o mercado de prestadores locais. A Agência Nacional de Impostos do Japão informa que **個人事業者 (empresários individuais) não recebem 法人番号**; portanto, muitos profissionais autônomos e pequenos prestadores não aparecem nessa base. A MaisuApp precisa combinar dados empresariais oficiais com cadastro voluntário, reivindicação de perfil, associações locais e prospecção direta. Fonte: https://www.houjin-bangou.nta.go.jp/shitsumon/shosai.html?selQaId=00130
 
 ## Operação de uma pessoa com automação
 
