@@ -127,3 +127,5 @@
 .ot-guest-signup{margin:22px auto 0;max-width:760px;padding:24px 28px;border:1px solid #e8dff0;border-radius:18px;background:#fff;text-align:center;box-shadow:0 12px 32px rgba(45,25,65,.05)}.ot-guest-signup b{display:block;color:#291b35;font-size:18px}.ot-guest-signup p{margin:8px 0 16px;color:#7c7284;font-size:14px}.ot-guest-signup a{display:inline-flex;align-items:center;justify-content:center;padding:12px 22px;border-radius:10px;background:#653c91;color:#fff;font-weight:700;text-decoration:none}.ot-guest-signup a:hover{background:#512d79}
 
 .ot-consent{display:flex;align-items:flex-start;gap:10px;margin:13px 0 10px;padding:12px;background:#fffaf0;border:1px solid #f0dfbd;border-radius:9px;color:#66553a;font-size:10px;line-height:1.65}.ot-consent input{flex:0 0 auto;margin:2px 0 0;accent-color:#653c91;width:15px;height:15px}.ot-analyze:disabled{opacity:.55;cursor:not-allowed}
+
+.ot-local-note{margin:12px 0;padding:11px 13px;border:1px solid #d9eadf;background:#f3faf5;border-radius:9px;color:#3f694d;font-size:10px;line-height:1.65}.ot-analyze:disabled{opacity:.55;cursor:not-allowed}
